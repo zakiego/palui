@@ -18,7 +18,7 @@ function AccordionItem({ className, ...props }: React.ComponentProps<typeof Acco
   return <AccordionItemPrimitive className={cnState("not-last:border-b", className)} {...props} />
 }
 
-// One chevron that turns, like the Rows chevron (DESIGN.md Motion): a CSS
+// One chevron that turns, like the Rows chevron (docs/ui-contract.md Motion): a CSS
 // transition, so a quick second tap reverses it from where it is.
 function AccordionTrigger({
   className,
