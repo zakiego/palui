@@ -5,8 +5,3 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
-
-minimumReleaseAgeExclude:
-  - "@fumadocs/base-ui@16.18.3"
-  - fumadocs-core@16.18.3
-  - fumadocs-mdx@15.5.3
