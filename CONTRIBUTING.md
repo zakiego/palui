@@ -27,16 +27,26 @@ DATA_DIR=/tmp/palui-demo go run ./cmd/palui dev serve --host 127.0.0.1 --port 30
 pnpm test && pnpm typecheck && pnpm build
 ```
 
-That runs the TypeScript workspace and then the Go gate (`gofmt`, `go vet`, `go test`, `go build`). CI runs the same checks.
+CI runs the same checks. The command runs the TypeScript workspace and then the Go gate (`gofmt`, `go vet`, `go test`, `go build`).
 
-- One logical change per commit, with [Conventional Commits](https://www.conventionalcommits.org) messages (`fix(reminders): keep the snooze time zone`).
-- A user-visible change adds one short bullet under `## Unreleased` in `apps/site/content/docs/changelog.mdx`.
+## Conventions
+
+- Commits, branches, pull requests and changelog entries follow [docs/style/git.md](docs/style/git.md). In short: [Conventional Commits](https://www.conventionalcommits.org), one logical change per commit, and a change someone running Palui would notice adds one line under `## Unreleased` in `apps/site/content/docs/changelog.mdx`.
+- Text follows [docs/style/writing.md](docs/style/writing.md), code follows [docs/style/code.md](docs/style/code.md), and anything visible follows [docs/style/ui.md](docs/style/ui.md). `bash scripts/check-style.sh` checks the writing rules.
 - A schema change is a new numbered SQL file in `apps/server/internal/db/migrations`. Never edit one that already shipped.
 - Golden files in `apps/server/testdata` are frozen. A deliberate behavior change updates the golden in the same commit.
 - Use English for code, comments and docs. Copy the bot sends to the owner is casual Indonesian.
-- Don't put real names, phone numbers or tokens in tests, fixtures or docs. Use obvious placeholders.
+- Don't put real names, phone numbers, emails or tokens in tests, fixtures or docs. Use placeholders that are plainly made up.
 
-`AGENTS.md` has the full set of conventions (database helpers, clock handling, JSON encoding) and the contracts that must stay in sync.
+`AGENTS.md` has the full set of conventions.
+
+## Security
+
+Found a vulnerability? Don't open an issue or a pull request. Follow [SECURITY.md](SECURITY.md).
+
+## Code of conduct
+
+Taking part means following the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

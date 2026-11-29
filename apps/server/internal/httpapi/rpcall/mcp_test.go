@@ -34,7 +34,7 @@ func TestEveryServerFunctionIsAnMCPToolOrExcluded(t *testing.T) {
 		if tool.Description == "" || tool.Title == "" {
 			t.Errorf("%s needs a title and a description", tool.Name)
 		}
-		if strings.Contains(tool.Description, "—") {
+		if strings.Contains(tool.Description, "\u2014") {
 			t.Errorf("%s: no em dashes", tool.Name)
 		}
 		if _, ex := httpapi.MCPExcluded[tool.RPC]; ex {

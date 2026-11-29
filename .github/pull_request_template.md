@@ -6,7 +6,7 @@ TL;DR: <!-- one or two sentences on what changes for someone running Palui -->
 
 ## How I checked
 
-<!-- Commands you ran and their result, e.g. "go test ./... passes". Screenshots for visible changes. -->
+<!-- Commands you ran and their result, e.g. "go test ./... passes". Before and after screenshots for visible changes. -->
 
 -
 

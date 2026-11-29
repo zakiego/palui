@@ -45,7 +45,7 @@ export function PagePending({ page, className, children }: { page: Key; classNam
 }
 
 function revealMain() {
-  // Reduced motion: everything in the dashboard is instant (DESIGN.md).
+  // Reduced motion: everything in the dashboard is instant (docs/ui-contract.md).
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
   const fade = (main: HTMLElement | null) => {
     if (typeof main?.animate !== "function") return false

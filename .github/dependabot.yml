@@ -1,3 +1,5 @@
+# Dependency updates, grouped so each ecosystem opens at most one PR for
+# minor and patch bumps. Majors still come one PR each.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -22,6 +24,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
 
   - package-ecosystem: docker
     directory: /

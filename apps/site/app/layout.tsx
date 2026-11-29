@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: { default: homeTitle, template: `%s · ${appName}` },
   description: siteDescription,
   applicationName: appName,
-  authors: [{ name: "Zaki", url: "https://zakiego.com" }],
+  authors: [{ name: "Zakiego", url: "https://zakiego.com" }],
   openGraph: { type: "website", siteName: appName, locale: "en_US", images: [siteImage] },
   twitter: { card: "summary_large_image", images: [siteImage] },
 }
