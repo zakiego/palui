@@ -110,6 +110,10 @@ fi
 # Commit messages.
 commits=()
 if [ -n "${STYLE_COMMITS:-}" ]; then
+  if ! git rev-list "$STYLE_COMMITS" >/dev/null 2>&1; then
+    echo "check-style: can't resolve the commit range $STYLE_COMMITS" >&2
+    exit 1
+  fi
   while IFS= read -r sha; do commits+=("$sha"); done < <(git rev-list "$STYLE_COMMITS")
 elif git rev-parse --verify -q '@{upstream}' >/dev/null 2>&1; then
   while IFS= read -r sha; do commits+=("$sha"); done < <(git rev-list '@{upstream}..HEAD')
