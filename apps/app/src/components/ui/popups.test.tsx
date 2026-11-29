@@ -76,9 +76,11 @@ test("simple select shows the label, not the value, and an agent can change it",
   expect(trigger.textContent).toContain("GPT 5")
   expect(trigger.dataset.slot).toBe("select-trigger")
 
-  const result = await act(() =>
-    agent.act({ steps: [{ ref: "Model", action: "setValue", args: ["Claude Opus"] }] })
-  )
+  // Not inside act(): act holds the re-render until it returns, and the agent
+  // checks that the value took before that.
+  const result = await agent.act({
+    steps: [{ ref: "Model", action: "setValue", args: ["Claude Opus"] }],
+  })
   expect(result.ok, result.error?.message).toBe(true)
   expect(seen).toEqual(["claude"])
   expect(trigger.textContent).toContain("Claude Opus")
