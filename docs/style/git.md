@@ -52,4 +52,4 @@ The changelog is a page in the docs. `AGENTS.md` has its path.
 - A release is a PR: `node scripts/release.ts open <bump>` moves Unreleased under `## X.Y.Z (YYYY-MM-DD)`, bumps the version on `release/vX.Y.Z`, and pushes the branch. Merging that PR is the maintainer's yes.
 - After the merge, `node scripts/release.ts tag-merged` puts the annotated tag `vX.Y.Z` on the merge commit, with the release notes as the tag message.
 - A tag is never moved, reused or deleted. A broken release gets a new patch.
-- `node scripts/release.ts check` fails when the changelog and the version disagree, when an entry has no category or type, when it runs past 30 words, or when a released entry has no PR link. The test suite runs the same check.
+- `node scripts/release.ts check` fails when the changelog and the version disagree, when an entry has no category or type, when it runs past 30 words, or when a released entry has no PR link. CI runs it on every push.
