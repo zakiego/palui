@@ -18,6 +18,7 @@
     "site:dev": "pnpm --filter @palui/site dev",
     "site:build": "pnpm --filter @palui/site build",
     "eval:reminders": "cd apps/server && go run ./cmd/palui eval-reminders",
-    "release": "node scripts/release.ts"
+    "release": "node scripts/release.ts",
+    "check:style": "bash scripts/check-style.sh"
   }
 }
