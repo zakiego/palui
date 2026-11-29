@@ -61,6 +61,7 @@ pnpm release check       # package.json version and changelog agree
 pnpm release suggest     # the bump Unreleased calls for
 pnpm release open minor  # cut the release on release/vX.Y.Z and push it (nightly task opens the PR)
 pnpm release tag-merged  # tag the merged release on main
+bash scripts/check-style.sh     # writing rules (docs/style/writing.md) on files, new commits and PR text
 bash scripts/setup-worktree.sh   # new worktree: copy local env files, install (T3 runs it on create)
 bash scripts/clean-worktree.sh   # settled worktree: drop node_modules and build output (T3 runs it on settle)
 ```
@@ -74,6 +75,19 @@ From `apps/server`, the Go gate is `gofmt -l .` (prints nothing), `go build ./..
 - SemVer. The version lives only in the root `package.json` `"version"`. The Docker build stamps it into the binary (`internal/version`), and `GET /health` reports it.
 - The changelog is `apps/site/content/docs/changelog.mdx` (https://palui.zakiego.com/docs/changelog). Every user-visible PR adds one short bullet under `## Unreleased` in the same PR, ending with its PR link once the PR is open. `apps/site/lib/changelog.test.ts` fails when the changelog and the version disagree, or a released entry has no PR link.
 - The owner doesn't pick versions. A T3 scheduled task runs `palui-release` every night at 00:00 WITA in a new thread: it tags the last merged release (`pnpm release tag-merged`), then opens a `chore(release): vX.Y.Z` PR from `release/vX.Y.Z` when Unreleased has something (`pnpm release open <bump>`). Merging that PR is the owner's yes. Other PRs never bump the version. Never bump it by hand. While on `0.x`, the v1 scope is still being built; `1.0.0` means v1 is done, and only the owner calls that.
+
+## Style
+
+- `docs/style/writing.md`: every piece of text. `bash scripts/check-style.sh` checks it.
+- `docs/style/code.md`: every code change.
+- `docs/style/ui.md`: the public site's shared look.
+- `docs/style/git.md`: branches, commits, pull requests, changelog entries and releases.
+- `PRODUCT.md`, `DESIGN.md`, `docs/site-contract.md`, `docs/ui-contract.md`: what is specific to this product.
+
+In this repo:
+
+- Bot-facing copy (chat replies, error texts the model or owner sees) is casual Indonesian.
+- Dashboard UI is ui-sdk only.
 
 ## Skills
 
