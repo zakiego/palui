@@ -7,7 +7,7 @@ Where the design rules live:
 - `docs/ui-contract.md`: the dashboard.
 - `PRODUCT.md`: who it's for and the facts the UI must not contradict.
 
-This file records design calls about Palui as they're made. A rule that would hold for any project doesn't belong here.
+Design calls about Palui are recorded as they're made, per surface, in the files listed under Decisions. A rule that would hold for any project doesn't belong here.
 
 ## Decisions
 
