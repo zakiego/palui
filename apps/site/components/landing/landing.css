@@ -130,11 +130,16 @@ html:has(.lp-root) {
 .lp-mark-face {
   fill: var(--lp-accent-ink);
 }
+.lp-navs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -12px;
+}
 .lp-nav {
   display: inline-flex;
   align-items: center;
   height: 32px;
-  margin-right: -12px;
   padding: 0 12px;
   border-radius: 9999px;
   color: var(--lp-dim);
@@ -157,6 +162,12 @@ html:has(.lp-root) {
 }
 .lp-nav:active {
   background: var(--lp-hair);
+}
+/* GitHub only fits next to Docs from 640px. */
+@media (max-width: 639.98px) {
+  .lp-nav-out {
+    display: none;
+  }
 }
 
 /* --------------------------------------------------------------- main */
@@ -1027,22 +1038,42 @@ html:has(.lp-root) {
 
 /* ------------------------------------------------------------- footer */
 .lp-footer {
-  padding-top: 12px;
-  padding-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-top: 40px;
+  padding-bottom: 40px;
   color: var(--lp-faint);
   font-size: 13px;
+}
+.lp-footer p {
+  margin: 0;
+}
+.lp-footer-domain {
+  font-family: var(--lp-mono);
+}
+.lp-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
 }
 .lp-footer a {
   display: inline-block;
   padding: 6px 0;
   border-radius: 6px;
   color: var(--lp-dim);
-  text-decoration: underline;
-  text-decoration-color: var(--lp-faint);
+  text-decoration: none;
   text-underline-offset: 4px;
   transition:
     color 160ms var(--lp-ease),
     text-decoration-color 160ms var(--lp-ease);
+}
+/* Only the credit keeps its faint underline; the nav links are plain. */
+.lp-footer .lp-credit {
+  text-decoration: underline;
+  text-decoration-color: var(--lp-faint);
 }
 @media (hover: hover) and (pointer: fine) {
   .lp-footer a:hover {

@@ -5,8 +5,8 @@ import { appName } from "@/lib/shared"
 import "@/components/landing/landing.css"
 
 // The landing keeps its own chrome instead of Fumadocs' HomeLayout: a glass
-// bar that stays at the top with the brand and one link to the docs, and a
-// one-line footer. It's always dark (`dark` keeps any shared token on the dark
+// bar that stays at the top with the brand, Docs and GitHub, and a one-row
+// footer (docs/style/ui.md, Header and Footer). It's always dark (`dark` keeps any shared token on the dark
 // ramp, landing.css does the rest). Inter and Geist Mono load here, so the
 // docs never fetch them.
 export default function Layout({ children }: LayoutProps<"/">) {
@@ -21,15 +21,32 @@ export default function Layout({ children }: LayoutProps<"/">) {
             </svg>
             {appName}
           </Link>
-          <Link href="/docs" className="lp-nav">
-            Docs
-          </Link>
+          <nav aria-label="Main" className="lp-navs">
+            <Link href="/docs" className="lp-nav">
+              Docs
+            </Link>
+            <a href="https://github.com/zakiego/palui" className="lp-nav lp-nav-out">
+              GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </nav>
         </div>
       </header>
       {children}
       <footer className="lp-footer">
-        palui.zakiego.com <span aria-hidden="true">·</span> built by <a href="https://zakiego.com">Zakiego</a> <span aria-hidden="true">·</span>{" "}
-        <Link href="/brand">Brand</Link>
+        <p>
+          <span className="lp-footer-domain">palui.zakiego.com</span> <span aria-hidden="true">·</span> built by{" "}
+          <a href="https://zakiego.com" className="lp-credit">
+            Zakiego
+          </a>
+        </p>
+        <nav aria-label="Footer">
+          <Link href="/docs">Docs</Link>
+          <Link href="/docs/changelog">Changelog</Link>
+          <a href="https://github.com/zakiego/palui">
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <Link href="/brand">Brand</Link>
+        </nav>
       </footer>
     </div>
   )
