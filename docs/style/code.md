@@ -29,6 +29,12 @@ The rules every change follows, whatever the language. The same file ships in th
 - A new runtime dependency needs a reason in the PR. Prefer the standard library and what the repo already has.
 - A repo pinned to an older tool version stays pinned. Upgrading is its own PR.
 
+## Site
+
+- The landing page and the docs are one app, `apps/site`: Next.js with Fumadocs, built as a static export. The landing page is `app/(home)`, and the docs are `app/docs` with their pages in `content/docs`.
+- No second framework, no separate docs app and no other docs engine.
+- `next`, `react`, `fumadocs-core`, `fumadocs-mdx` and `fumadocs-ui` (as `npm:@fumadocs/base-ui`) are pinned to exact versions, the same in every project. A bump to one project's site goes to all of them.
+
 ## Safety
 
 - Secrets come from the environment and are never logged, committed or returned to a client unmasked.
