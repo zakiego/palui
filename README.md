@@ -2,7 +2,7 @@
 
 A self-hosted personal AI assistant you talk to from WhatsApp, Telegram or a web chat. Channels, models, memory and tools are connectors you add, pause and remove from one dashboard, with no restart.
 
-[Website and docs](https://palui.zakiego.com) · [Getting started](https://palui.zakiego.com/docs/getting-started) · [Changelog](https://palui.zakiego.com/docs/changelog)
+[Website](https://palui.zakiego.com) · [Docs](https://palui.zakiego.com/docs) · [Changelog](https://palui.zakiego.com/docs/changelog)
 
 ![The Palui dashboard showing chats across WhatsApp, Telegram and the web, with a pending approval for a destructive tool](docs/screenshots/app-chats-desktop.png)
 
@@ -22,7 +22,7 @@ The name comes from Si Palui, a folk comic character from South Kalimantan.
 - Secrets encrypted at rest with AES-256-GCM, and shown masked in the dashboard.
 - Passkey sign-in with no sign-up. The owner account comes only from a single-use invite you create on the server.
 
-## Architecture
+## How it works
 
 ```
  WhatsApp ─┐
@@ -100,7 +100,9 @@ pnpm dev           # dashboard on :4890
 pnpm test && pnpm typecheck && pnpm build
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the fixture datasets and the conventions, and [SECURITY.md](SECURITY.md) to report a vulnerability.
+## Contributing
+
+Bug reports and small fixes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the conventions, and the [code of conduct](CODE_OF_CONDUCT.md) applies. Report a vulnerability privately, the way [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
