@@ -25,7 +25,8 @@ const jsonLd = {
   image: `${siteUrl}${siteImage.url}`,
   applicationCategory: "CommunicationApplication",
   operatingSystem: "Linux (Docker)",
-  author: { "@type": "Person", name: "Zaki", url: "https://zakiego.com" },
+  author: { "@type": "Person", name: "Zakiego", url: "https://zakiego.com" },
+  sameAs: "https://github.com/zakiego/palui",
 }
 
 // Each word of the headline comes into focus on load, 40 ms after the last.

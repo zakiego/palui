@@ -5,7 +5,7 @@ export const dynamic = "force-static"
 
 export function GET() {
   return ogImage({
-    kicker: "by Zaki",
+    kicker: "by Zakiego",
     mascot: true,
     title: "An agent friend\nyou host yourself",
     description: "It remembers things, reminds you on time and runs your tools",
