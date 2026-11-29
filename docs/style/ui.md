@@ -47,7 +47,7 @@ The landing page is always dark. Neutrals do all the work.
 | Headline (h1) | `clamp(2.375rem, 1.4rem + 4vw, 4rem)` | 510, line height 1.05, balanced, text color only |
 | Sentence under it | 15px, 17px from 768px | dim, one sentence |
 | Section title (h2) | 28px to 48px | 510, the second half may be dim |
-| Closing title | 32px to 56px | 510, centered |
+| Closing title | 32px to 64px | 510, centered |
 | Card title | 17px to 20px | 510 |
 | Body | 15px | line height 1.6 |
 | Nav, buttons, footer | 13px | |
@@ -82,7 +82,7 @@ Rules for the whole page:
 - No sign-up, no pricing, no testimonials, no logo wall, no invented numbers.
 - Anything that explains lives in the docs. The page links there instead of repeating it.
 - It works at 390, 768, 1024 and 1440 wide. On a phone the copy comes first and the hero visual fits in one screen with its caption.
-- The content container is 1200px at most, with 16px side padding under 640px and 24px from there.
+- The content container is 1200px at most, with 16px side padding under 640px, 24px from 640px and 32px from 1024px.
 
 ## Header
 
