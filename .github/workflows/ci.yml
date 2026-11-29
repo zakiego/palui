@@ -62,8 +62,8 @@ jobs:
       - run: bash scripts/check-style.test.sh
       - name: Writing rules
         env:
-          STYLE_COMMITS: ${{ github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
-          PR_TITLE: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.title || '' }}
-          PR_BODY: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.body || '' }}
+          STYLE_COMMITS: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
+          PR_TITLE: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.title || '' }}
+          PR_BODY: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.body || '' }}
         run: bash scripts/check-style.sh
       - run: node scripts/release.ts check
