@@ -6,11 +6,11 @@ Palui is built for one owner on one server. It answers you in Indonesian or Engl
 
 ## Users
 
-One technical owner, often on a phone between other things. For now only the owner can use it. Anyone else who messages the bot gets nothing.
+One technical owner, often on a phone between other things.
 
 The owner comes to:
 
-- Chat with it on Telegram and WhatsApp, in DMs, in Indonesian or English.
+- Chat with it on Telegram and WhatsApp, in Indonesian or English.
 - Get reminders that fire, survive restarts and deploys, and never get lost on a failed send.
 - Run scheduled agent jobs ("every day at 07:00, brief me").
 - See that Palui is alive, and flip a connector in seconds.
