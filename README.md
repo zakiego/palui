@@ -24,18 +24,7 @@ The name comes from Si Palui, a folk comic character from South Kalimantan.
 
 ## How it works
 
-```
- WhatsApp ─┐
- Telegram ─┼──>  palui serve (one Go binary, one container)  ──>  model providers
- Web chat ─┘     ├─ router, per-chat queues, agent turns            memory service
-                 ├─ scheduler (reminders, jobs, flows)              MCP servers
-                 ├─ outbox worker (at-least-once delivery)          host bridge (optional)
-                 ├─ connector supervisor
-                 └─ dashboard, API, auth, /health, migrations
-                          │
-                          ▼
-                 SQLite (WAL) + WhatsApp sessions on one volume
-```
+![How Palui fits together: WhatsApp, Telegram and web chat feed one Go binary in one container (router, scheduler, outbox worker, connector supervisor, dashboard and API), which keeps SQLite and WhatsApp sessions on one volume and calls model providers, the memory service, MCP servers and the optional host bridge](docs/diagrams/architecture.svg)
 
 An inbound message is written to SQLite as `pending`, routed to a per-chat queue, handled in a turn, and its reply goes through the outbox until the channel acknowledges it. A restart in the middle loses nothing.
 
