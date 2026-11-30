@@ -30,3 +30,19 @@ func TranscriptMedia(q db.Q, chatID string) (map[string][]string, error) {
 	}
 	return out, nil
 }
+
+// TranscriptLines is each transcript item as "role text", oldest first.
+func TranscriptLines(q db.Q, chatID string) ([]string, error) {
+	v, err := transcript(q, chatID)
+	if err != nil || v == nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(v.Messages))
+	for _, m := range v.Messages {
+		out = append(out, m.Role+" "+m.Text)
+	}
+	return out, nil
+}
+
+// TranscriptLimit is how many items a transcript holds at most.
+const TranscriptLimit = transcriptLimit

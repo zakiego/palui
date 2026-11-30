@@ -36,6 +36,17 @@ describe("transcriptToMarkdown", () => {
     )
   })
 
+  it("marks Palui's fixed notices apart from its replies", () => {
+    const md = transcriptToMarkdown({
+      chat: { id: "chat_1", channel: "web", title: "Palui (web)" },
+      messages: [
+        { role: "user", text: "halo", createdAt: 0, tools: [] },
+        { role: "system", text: "Model lagi off. Nyalakan: `/connectors on cliproxy`", createdAt: 1000, tools: [] },
+      ],
+    })
+    expect(md).toContain("## Palui notice (1970-01-01T00:00:01.000Z)\n\nModel lagi off. Nyalakan: `/connectors on cliproxy`\n")
+  })
+
   it("handles an empty chat", () => {
     expect(transcriptToMarkdown({ chat: { id: "c", channel: "telegram", title: "T" }, messages: [] })).toBe("# T\n\nChannel: telegram\nChat ID: c\n")
   })

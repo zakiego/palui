@@ -5,13 +5,13 @@
 
 type ToolLine = { tool: string; status: string; class: string }
 type MediaLine = { kind: string; filename: string; status: string }
-type MessageLine = { role: "user" | "assistant"; source?: "hook" | null; text: string; createdAt: number; tools: ToolLine[]; media?: MediaLine[] }
+type MessageLine = { role: "user" | "assistant" | "system"; source?: "hook" | null; text: string; createdAt: number; tools: ToolLine[]; media?: MediaLine[] }
 export type TranscriptForCopy = { chat: { id: string; channel: string; title: string }; messages: MessageLine[] }
 
 export function transcriptToMarkdown(t: TranscriptForCopy): string {
   const head = [`# ${t.chat.title}`, "", `Channel: ${t.chat.channel}`, `Chat ID: ${t.chat.id}`]
   const body = t.messages.map((m) => {
-    const who = m.source === "hook" ? "Webhook event" : m.role === "user" ? "User" : "Palui"
+    const who = m.source === "hook" ? "Webhook event" : m.role === "user" ? "User" : m.role === "system" ? "Palui notice" : "Palui"
     const lines = [`## ${who} (${new Date(m.createdAt).toISOString()})`, ""]
     if (m.tools.length > 0) {
       for (const x of m.tools) lines.push(`- tool \`${x.tool}\` (${x.class}, ${x.status})`)
