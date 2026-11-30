@@ -49,14 +49,22 @@ The only way in is a single-use invite from the CLI:
 docker compose exec app palui owner invite
 ```
 
-It prints a link that works once and expires after 15 minutes. Open it and register a passkey. The dashboard lives at `/app` (for example `https://palui.example.com/app`). Run the same command again if you ever lose your passkey.
+It prints a link that works once and expires after 15 minutes. Open it and press Continue. Then add a passkey, so you can log in next time without a link. You can skip it, but then the only way back in after you log out is a new invite. The dashboard lives at `/app` (for example `http://localhost:4802/app`).
+
+Run the same command again if you lose your passkey. That link removes every old passkey and signs out other sessions.
 
 </Step>
 <Step>
 
 ### Connect a model
 
-Open the Connectors page in the dashboard and add a model connector: [CLIProxyAPI](/docs/connectors/cliproxy) or a [Model gateway](/docs/connectors/model-gateway) for any OpenAI- or Anthropic-compatible endpoint. CLIProxyAPI's base URL defaults to a service on the Docker host (`http://host.docker.internal:8317`). A model gateway needs its base URL. Paste the API key and press Test. A working connector shows its model list.
+Open Connectors, press Add connector and pick one under Models: [CLIProxyAPI](/docs/connectors/cliproxy) or a [Model gateway](/docs/connectors/model-gateway) for any OpenAI- or Anthropic-compatible endpoint. Paste the API key and press Connect. CLIProxyAPI's base URL sits under More settings and defaults to a service on the Docker host (`http://host.docker.internal:8317`). A model gateway asks for its base URL. Once the connector says On, press Test: On only means it started, Test is what calls the endpoint.
+
+<Screenshot name="app-connector-model-desktop" alt="The CLIProxyAPI connector page: status On, with the Test and Save and reconnect buttons" />
+
+Then open Settings, Models. Each role (`default`, `fast`, `vision`) names a connector and a model id. A new install points all three at CLIProxyAPI with Claude model ids. If you added a Model gateway, or your CLIProxyAPI serves other models, pick your connector and a model it lists for each role, then save.
+
+<Screenshot name="app-settings-models-desktop" alt="Settings, Models tab: the default, fast and vision roles, each with a connector and a model id" />
 
 </Step>
 <Step>
@@ -64,8 +72,8 @@ Open the Connectors page in the dashboard and add a model connector: [CLIProxyAP
 ### Connect Telegram
 
 1. Create a bot with @BotFather (`/newbot`) and copy the token.
-2. Add the [Telegram](/docs/connectors/telegram) connector, paste the token and press Test. It shows the bot's `@bot_username`.
-3. The wizard shows a `t.me` link (and a QR code) with a one-time nonce. Open it on your phone and press Start. The nonce is single use and expires after 10 minutes.
+2. Add the [Telegram](/docs/connectors/telegram) connector, paste the token and press Connect.
+3. Press Make the claim link. It shows a `t.me` link and a QR code that work once, for 10 minutes. Open it on your phone and press Start.
 
 The wizard waits with a live status line until your `/start` arrives. From then on, your Telegram account is the owner on that channel.
 
@@ -74,13 +82,19 @@ The wizard waits with a live status line until your `/start` arrives. From then 
 
 ### Send the first message
 
-Send "halo" to your bot on Telegram. Or skip the phone: open Chats in the dashboard and use the "Palui (web)" chat.
+Send "hi" (or "halo") to your bot on Telegram. Or skip the phone: open Chats in the dashboard and use the [Palui (web)](/docs/connectors/web-chat) chat.
 
-Try a reminder next: "ingetin minum air 10 menit lagi" (remind me to drink water in 10 minutes). The reply echoes the time it understood.
+Try a [reminder](/docs/concepts/reminders) next: "remind me to drink water in 10 minutes" (or "ingetin minum air 10 menit lagi"). The reply echoes the time it understood. Set your time zone before the first reminder: Settings, General, Time zone. A new install uses UTC.
+
+No reply? Open Activity, Runs. A failed run names the cause, usually a model connector that can't be reached or a role that points at a model your provider doesn't serve. In the web chat, Palui's own short notices (like "Model lagi off") don't show, so check Activity there too.
+
+Palui's own messages are casual Indonesian by default. It answers in English when you write English.
 
 </Step>
 </Steps>
 
-The Home page keeps a first-run checklist (owner passkey, model, channel, say hi, then optional recall and MCP) until every step is done.
+The Home page keeps a first-run checklist until every step is done: a passkey, a model, a channel (Telegram or WhatsApp, the web chat doesn't count), a first message, then optional recall and MCP. Done on the model row means the connector started, so press Test on it too.
 
-Next: add [memory](/docs/connectors/recall), [MCP servers](/docs/connectors/mcp) or [WhatsApp](/docs/connectors/whatsapp).
+<Screenshot name="app-home-checklist-desktop" alt="The Home page on a new install: the Get Palui running checklist with its six steps, none done yet" />
+
+Next: add [memory](/docs/connectors/recall), [MCP servers](/docs/connectors/mcp) or [WhatsApp](/docs/connectors/whatsapp), and learn the [chat commands](/docs/chat-commands).
