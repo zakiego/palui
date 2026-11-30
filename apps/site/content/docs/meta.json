@@ -3,6 +3,7 @@
   "pages": [
     "index",
     "getting-started",
+    "dashboard",
     "concepts",
     "connectors",
     "self-hosting",
