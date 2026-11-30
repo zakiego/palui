@@ -77,7 +77,9 @@ One volume, mounted at `/data`:
 | `/data/wa/` | The WhatsApp linked-device sessions: `<id>.db` per WhatsApp connector, and a `<id>.lock` next to it |
 | `/data/backups/` | Pre-deploy snapshots |
 
-There are no JSON state files. Every write goes through a database transaction. [Retention](/docs/security#retention) lists what Palui deletes by age.
+There are no JSON state files. Every write goes through a database transaction.
+
+Once a day the server prunes old history: media bytes in messages after 14 days, tool call arguments and results after 30 days, and events after 90 days. [Retention](/docs/security#retention) has the full list. SQLite reuses the freed space for new rows, but the file doesn't shrink on its own.
 
 ## Settings in .env
 
