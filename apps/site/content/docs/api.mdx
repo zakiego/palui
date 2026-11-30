@@ -46,7 +46,19 @@ The response is JSON with the Palui version, the schema version, the runtime's s
 
 ## POST /api/hooks/:slug
 
-Receives an event for an inbound webhook. The request must carry `x-palui-timestamp` (unix seconds, within 5 minutes of now) and `x-palui-signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>">`, signed with the hook's secret. A repeated signature is refused with 409, and a body over 256 KB with 413. See [Inbound webhooks](/docs/connectors/webhooks) for the signing example and the forward and summarize modes.
+Receives an event for an inbound webhook. The request must carry `x-palui-timestamp` (unix seconds, within 5 minutes of now) and `x-palui-signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>">`, signed with the hook's secret.
+
+| Status | Meaning |
+|---|---|
+| 202 | Accepted. The body is `{"ok": true, "id": "<message id>"}`, or `{"ok": true, "runs": [...]}` for a hook that starts flows |
+| 401 | Missing or bad `x-palui-timestamp` or `x-palui-signature`, or a timestamp more than 5 minutes off |
+| 404 | No hook with that slug |
+| 409 | This exact request was already received |
+| 413 | The body is over 256 KB |
+| 500 | The hook's secret can't be decrypted (usually a changed `MASTER_KEY`), or an internal error |
+| 503 | The hook is turned off, or inbound webhooks are paused |
+
+Every refusal is `{"ok": false, "error": "<reason>"}`. See [Inbound webhooks](/docs/connectors/webhooks) for the signing example and the forward, summarize and flow modes.
 
 ```http
 POST /api/hooks/my-hook
