@@ -3,15 +3,7 @@ title: Backups and restore
 description: Pre-deploy snapshots, the nightly encrypted backup to R2, how to restore, and the restore drill that proves a backup works.
 ---
 
-A backup is one command. It writes a consistent, gzipped copy of the database, even while Palui is running:
-
-```bash
-docker compose exec app palui backup /data/backups/manual.db.gz
-```
-
-Copy the file off the server, and keep `MASTER_KEY` with it: without the key, no connector secret in the backup can be decrypted.
-
-The rest of this page is the setup the author runs on a Mac: a snapshot before every deploy, and an encrypted copy to Cloudflare R2 every night. Use it as it is, or as a starting point.
+A backup is one `palui` command and works on any OS. Further down is the nightly setup the author runs on a Mac.
 
 ## Back up by hand (any OS)
 
@@ -29,7 +21,7 @@ docker compose exec app palui snapshot /data/wa/<connector-id>.db /data/backups/
 docker compose cp app:/data/backups/wa.db.gz .
 ```
 
-Encrypt both before they leave the machine, and keep them with your `MASTER_KEY`. Run it from cron or a systemd timer to make it nightly. Don't copy `palui.db` straight off the volume while the server runs: the newest writes live in `palui.db-wal`.
+Encrypt both before they leave the machine, and keep them with your `MASTER_KEY`: without the key, no connector secret in the backup can be decrypted. Run it from cron or a systemd timer to make it nightly. Don't copy `palui.db` straight off the volume while the server runs: the newest writes live in `palui.db-wal`.
 
 ## Pre-deploy snapshots
 
@@ -43,7 +35,7 @@ It keeps the 3 newest snapshots in `/data/backups/`. They're your quick way back
 
 ## Nightly encrypted backup
 
-The rest of this page describes the scripts the author runs on a Mac: launchd, the macOS Keychain and Cloudflare R2. They don't run on Linux as they are. Use them as a worked example, or use the commands above.
+This section and the restore drill describe the scripts the author runs on a Mac: launchd, the macOS Keychain and Cloudflare R2. They don't run on Linux as they are. Use them as a worked example, or use the commands above. [Restore](#restore) works on every OS.
 
 <BackupDiagram>
   Every night a job snapshots the database and each WhatsApp session store with the palui CLI. It encrypts both with age, uploads them to Cloudflare R2, and checks that the uploaded size matches.
@@ -111,12 +103,18 @@ You need the backup file, the age private key, and the same `MASTER_KEY` the bac
 <Steps>
 <Step>
 
-On a new machine, set it up first: clone the repository, create `.env` with the same `MASTER_KEY` as before, then run `docker compose build` and `docker compose create app`. That makes the container and an empty volume without starting the server. On the machine the backup came from, stop the server instead: `docker compose stop app`.
+On a new machine, set it up first: clone the repository, create `.env` with the same `MASTER_KEY` as before, then run `docker compose build` and `docker compose create app`. That makes the container and an empty volume without starting the server. On the machine the backup came from, keep a copy of what's there first, then stop the server:
+
+```bash
+docker compose exec app palui backup /data/backups/before-restore.db.gz
+docker compose cp app:/data/backups/before-restore.db.gz .
+docker compose stop app
+```
 
 </Step>
 <Step>
 
-Download the backup and decrypt it. From R2, the nightly backup comes down with `cf r2 objects get <key> --bucket-name <bucket> > <file>`. A backup you took by hand is already a `.db.gz`, so skip the `age` line.
+Download the backup and decrypt it. From R2, the nightly backup comes down with `cf r2 objects get <key> --bucket-name <bucket> > <file>`. A backup you took by hand is already a `.db.gz`: rename it to `palui.db.gz` and skip the `age` line.
 
 ```bash
 age -d -i <(security find-generic-password -s palui-backup-age-identity -w) \
@@ -127,11 +125,15 @@ gunzip palui.db.gz
 </Step>
 <Step>
 
+<Callout type="warn" title="This replaces the current database">
+  This step overwrites `/data/palui.db`, and the next one overwrites `/data/wa/<id>.db`, the WhatsApp login. If the current data might still be useful, take the copy from step 1 before you go on.
+</Callout>
+
 Replace `/data/palui.db` on the volume with the restored file. Make sure no `palui.db-wal` or `palui.db-shm` from the old database is left next to it. The app image has no shell, so do it from a throwaway container, run from the folder that holds `palui.db`:
 
 ```bash
 docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/restore:ro" alpine:3.24.4 \
-  sh -c 'rm -f /data/palui.db-wal /data/palui.db-shm && cp /restore/palui.db /data/palui.db && chown 1000:1000 /data/palui.db'
+  sh -c 'cp /restore/palui.db /data/palui.db && rm -f /data/palui.db-wal /data/palui.db-shm && chown 1000:1000 /data/palui.db'
 ```
 
 </Step>
