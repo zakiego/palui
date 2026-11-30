@@ -16,7 +16,7 @@ Proactive is built in. Set it up on an agent's page, in the **Proactive** tab:
 3. Press **Test run** to see what it would send right now. Nothing is sent or saved.
 4. Save the prompt and switch on **Message me first**.
 
-You can do the same from chat: "nyalain proactive di chat ini".
+You can do the same from chat: "nyalain proactive di chat ini" (turn on proactive in this chat).
 
 A prompt looks like this:
 
@@ -71,7 +71,7 @@ When the tools return exactly what they returned last time and nothing else chan
 
 Proactive keeps short notes between runs, listed on the tab:
 
-- **Yours** stay until you delete them, unless you give one an end date. Add them on the tab or from chat ("inget ya, Pak Budi selalu bales telat"). A reply to a proactive message that isn't "done", a snooze or "jangan ingetin" is kept as a reply note for 3 days. The agent still answers that reply as usual.
+- **Yours** stay until you delete them, unless you give one an end date. Add them on the tab or from chat ("inget ya, Pak Budi selalu bales telat", remember, Pak Budi always replies late). A reply to a proactive message that isn't "done", a snooze or "jangan ingetin" (don't remind me) is kept as a reply note for 3 days. The agent still answers that reply as usual.
 - **The agent's** are things no tool will tell it again, like "Pak Budi promised the papers tomorrow". They expire after 7 days by default and 30 at most. **Keep** turns one into yours.
 
 Memory holds 50 notes or 4,000 characters. When it's full, expired notes go first, then the agent's oldest, then reply notes. Your own notes are never pushed out: a new one is refused instead. Proactive memory is separate from the agent's long-term [memory](/docs/connectors/recall); a run can read that one by mentioning its tool.
@@ -81,13 +81,13 @@ Memory holds 50 notes or 4,000 characters. When it's full, expired notes go firs
 All offered only in your own turns in your DM or the web chat:
 
 - `get_proactive` reads the agent's settings and the tools the prompt mentions.
-- `update_proactive` turns it on or off, picks the current chat as the target, or changes the prompt and settings with a merge patch ("jam tenang jadi 23:00").
+- `update_proactive` turns it on or off, picks the current chat as the target, or changes the prompt and settings with a merge patch ("jam tenang jadi 23:00", set quiet hours to 23:00).
 - `list_proactive_notes`, `remember_proactive` and `forget_proactive` read and change memory.
 - `mute_proactive` and `unmute_proactive` stop or resume reminders about one subject, by name.
 - `list_nudges` lists what proactive said today and what happened to each.
 - `check_proactive_now` runs within a minute.
 
-To act on a proactive message, reply to it with "done", "tunda 3 jam", "besok" or "jangan ingetin". Each message also links to a page in the dashboard where you can mark an item done, pause it, cancel it, or leave a note the agent reads on its next run.
+To act on a proactive message, reply to it with "done", "tunda 3 jam" (snooze 3 hours), "besok" (tomorrow) or "jangan ingetin" (don't remind me). Each message also links to a page in the dashboard where you can mark an item done, pause it, cancel it, or leave a note the agent reads on its next run.
 
 ## Safety
 

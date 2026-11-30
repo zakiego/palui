@@ -138,6 +138,8 @@ Boleh aku jalanin Run any shell command on the host? (aksi destruktif)
 {"command":"brew upgrade && brew cleanup"}
 ```
 
+("Boleh aku jalanin" means "may I run", and "aksi destruktif" means "destructive action".)
+
 <Callout type="error" title="This hands your machine to the model">
   Keep the `shell` tool's class at `destructive` in the dashboard, so nothing runs without your yes. Never lower it to `read` or `write`: a prompt injection in any text Palui reads (a web page, an email, a hook payload) could then run commands without asking. `check` and the bridge log print a DANGER line while this is on, and every call is logged with its command.
 </Callout>
@@ -169,6 +171,8 @@ Read tools run right away. Write tools ask first in a tainted turn with the agen
 Boleh aku jalanin Restart nginx on the home server? (aksi destruktif)
 {"service":"nginx"}
 ```
+
+("May I run Restart nginx on the home server? (destructive action)")
 
 The model gets the exit status first, then stdout and stderr:
 

@@ -17,8 +17,8 @@ All three go through the same router and the same agent turn. A reply always goe
 
 Palui has one owner. Each channel learns who that is when you connect it:
 
-- Telegram: you open a one-time `t.me` link with a nonce and press Start. Only that `/start` claims the owner.
-- WhatsApp: you enter your phone number in the wizard. Palui also learns your WhatsApp LID from your first DM and stores both.
+- Telegram: you open a one-time `t.me` link with a one-time code and press Start. Only that `/start` claims the owner.
+- WhatsApp: you enter your phone number in the wizard. Palui also learns your WhatsApp LID (the hidden id WhatsApp uses in place of a number) from your first DM and stores both.
 - Web chat: you're signed in to the dashboard with your passkey.
 
 Messages from anyone else get no reply unless you gave that chat an [agent](/docs/concepts/agents). Palui logs why. Messages the bot sent itself (`fromMe` on WhatsApp) are dropped too.

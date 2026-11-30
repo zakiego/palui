@@ -35,12 +35,12 @@ Everything optional in Palui is a connector. You add, test, pause and remove the
 | [Settings](/docs/connectors/settings) | `skill` | Palui reads its own setup and changes settings when you ask. |
 | [Remote MCP setup](/docs/connectors/remote-mcp) | `skill` | Adds public MCP servers from chat, after you approve. |
 | [Voice-in](/docs/connectors/voice-in) | `skill` | Transcribes voice messages you send. |
-| [Web fetch](/docs/connectors/web-fetch) | `skill` | Reads web pages behind an SSRF guard. |
+| [Web fetch](/docs/connectors/web-fetch) | `skill` | Reads web pages behind an SSRF guard (it blocks requests to internal addresses). |
 | [Inbound webhooks](/docs/connectors/webhooks) | `skill` | Turns signed HTTP posts into messages. |
 
 ## How each page is laid out
 
-Every connector is defined by a manifest, and its page follows the same shape:
+Every connector is defined by a manifest (the connector's definition in the code), and its page follows the same shape:
 
 1. What it does: one paragraph.
 2. Connect: the setup steps in the dashboard wizard, and what Test checks.
