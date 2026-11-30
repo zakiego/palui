@@ -172,6 +172,13 @@ func readRow(q db.Q, key string) (db.RawJSON, bool, error) {
 	return raw, true, nil
 }
 
+// IsSet says whether a setting has a stored row, that is someone saved it
+// instead of running on the default.
+func IsSet(q db.Q, key string) (bool, error) {
+	_, found, err := readRow(q, key)
+	return found, err
+}
+
 // Get reads one setting into T (the type of that Settings field). A missing row
 // gives the default. Objects are merged over the default so a new default field
 // shows up on old rows.

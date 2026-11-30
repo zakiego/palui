@@ -50,14 +50,18 @@ Lost every passkey, or signed out with none: run the same `owner invite` command
 Open Activity, Runs. A failed run names the cause. The usual ones:
 
 - A model connector says On but can't reach its endpoint. On only means it started. Open the connector and press Test.
-- Settings, Models still points every role at `cliproxy`, but you only added a [Model gateway](/docs/connectors/model-gateway). Pick your connector and a model for each role.
+- Settings, Models points a role at a connector you don't have. Your first model connector takes the roles over only while you've never saved that tab. Pick your connector and a model for each role.
 - A role points at a model your provider doesn't serve.
 
 In the web chat, Palui's own short notices don't show, so check Activity there too.
 
-### "Model lagi off. Nyalakan: `/connectors on cliproxy`"
+### "Model lagi off" and other no-model notices
 
-No model connector is running. Turn yours on with `/connectors on <id>` or on the Connectors page. The text names `cliproxy` whichever model connector you use.
+No model in the role's chain is running. The notice says what to fix:
+
+- "Model lagi off. Nyalakan: `/connectors on <id>`": that connector is paused. Send the command or turn it on in Connectors.
+- "Model `<id>` lagi gak nyambung": the connector is on but can't start. Open it in Connectors and press Test.
+- "Belum ada model yang nyala. Pilih model di Settings > Models": the chain names no connector you have. Add a model connector, or pick yours for each role in Settings, Models.
 
 ## Times are off by hours
 

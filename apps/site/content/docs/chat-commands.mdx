@@ -119,13 +119,13 @@ Commands with a report only run in your own chat with Palui, since the report ho
 
 ### When the model is off
 
-If the only model connector is paused, any normal message gets this fixed reply:
+If no model in the chain is running, any normal message gets a notice about the connector the chain uses. When it's paused:
 
 ```text
-Model lagi off. Nyalakan: /connectors on cliproxy
+Model lagi off. Nyalakan: /connectors on gateway-litellm
 ```
 
-(The model is off. Turn it on with this command.) The text names `cliproxy` whichever model connector you use. `/btw` gets the same reply. The other commands and plain reminders keep working.
+(The model is off. Turn it on with this command.) When that connector is on but can't connect, the notice says so and links to Connectors. When the chain names no connector you have, it links to Settings, Models. `/btw` gets the same reply. The other commands and plain reminders keep working.
 
 ## Approval answers
 

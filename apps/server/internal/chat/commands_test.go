@@ -308,7 +308,7 @@ func TestBtw(t *testing.T) {
 		h.say("/btw")
 		contains(t, lastText(t, h.DB), "Formatnya: /btw <pertanyaan>")
 		h.say("/btw jam berapa?")
-		eq(t, lastText(t, h.DB), chat.ModelOffText)
+		eq(t, lastText(t, h.DB), chat.ModelUnsetText(h.Engine.Ctx.AppURL))
 	})
 
 	t.Run("tells the owner when the model call fails", func(t *testing.T) {

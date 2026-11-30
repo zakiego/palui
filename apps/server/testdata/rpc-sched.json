@@ -4954,7 +4954,7 @@
      "method": "POST",
      "now": 1794625200000,
      "input": "{\"text\":\"besok jam 9 bayar listrik\",\"tz\":\"Asia/Makassar\"}",
-     "error": "Model lagi off. Nyalakan: `/connectors on cliproxy`"
+     "error": "Belum ada model yang nyala. Pilih model di Settings > Models: http://localhost:4890/app/settings?tab=models"
     }
    ]
   },

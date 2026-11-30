@@ -36,7 +36,6 @@ import (
 )
 
 const (
-	ModelOffText = "Model lagi off. Nyalakan: `/connectors on cliproxy`"
 	// What a shared chat hears instead of admin details.
 	SharedBusyText = "Maaf, lagi gak bisa jawab sekarang. Coba lagi nanti ya."
 	ReplyTTLMs     = 24 * 3600_000
@@ -538,7 +537,7 @@ func ResumeBlocker(c *EngineCtx, rc approvals.ResumeContext) (string, error) {
 		return "", err
 	}
 	if len(chain) == 0 {
-		return ModelOffText, nil
+		return ModelOffNotice(c.DB, c.AppURL, own, rc.ModelRole)
 	}
 	return "", nil
 }
@@ -893,9 +892,11 @@ func ExecuteTurn(c *EngineCtx, input ExecInput) (TurnResult, error) {
 			}
 		}
 		if isMessage {
-			text := ModelOffText
-			if shared {
-				text = SharedBusyText
+			text := SharedBusyText
+			if !shared {
+				if text, err = ModelOffNotice(q, c.AppURL, agent.ModelRoles.V, role); err != nil {
+					return TurnResult{}, err
+				}
 			}
 			c.send(chat, text, "system", SendExtra{})
 		}
