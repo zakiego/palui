@@ -108,15 +108,16 @@ func chatOptions(q db.Q) ([]chatOption, error) {
 	})
 }
 
-type facts struct{ passkeys, userMessages int64 }
+type facts struct{ passkeys, modelTurns, replies int64 }
 
-// firstRunFacts is firstRunFacts.
+// firstRunFacts reads what the first-run checklist needs: passkeys, turns a
+// model finished, and of those the ones that answered a message.
 func firstRunFacts(q db.Q) (facts, error) {
 	var f facts
 	if err := q.QueryRow("SELECT count(*) FROM passkey").Scan(&f.passkeys); err != nil {
 		return f, err
 	}
-	err := q.QueryRow("SELECT count(*) FROM messages WHERE role = 'user' AND status <> 'ignored'").Scan(&f.userMessages)
+	err := q.QueryRow("SELECT count(*), coalesce(sum(trigger = 'message'), 0) FROM runs WHERE status = 'ok' AND model IS NOT NULL").Scan(&f.modelTurns, &f.replies)
 	return f, err
 }
 
