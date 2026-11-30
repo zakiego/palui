@@ -225,7 +225,11 @@ func (r *Runtime) ParseReminder(ctx context.Context, text, tz string) (reminders
 		return reminders.ParsedReminder{}, err
 	}
 	if len(chain) == 0 {
-		return reminders.ParsedReminder{}, &Error{Status: 503, Message: chat.ModelOffText}
+		text, err := chat.ModelOffNotice(r.DB, r.Engine.Ctx.AppURL, db.AgentModels{}, "fast")
+		if err != nil {
+			return reminders.ParsedReminder{}, err
+		}
+		return reminders.ParsedReminder{}, &Error{Status: 503, Message: text}
 	}
 	if tz == "" {
 		if tz, err = settings.Timezone(r.DB); err != nil {

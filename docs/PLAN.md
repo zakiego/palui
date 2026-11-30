@@ -174,7 +174,7 @@ not set up --connect--> connecting --ok--> on
 |---|---|
 | Pausing mid-turn | Applies from the next turn. Tool calls already running finish. |
 | Pausing the Reminders skill | Hides its tools only. Reminders already set still fire. The card says so. |
-| The only model connector is paused | The router replies with fixed text: "Model lagi off. Nyalakan: `/connectors on cliproxy`". Plain reminders and commands keep working. |
+| The only model connector is paused | The router replies "Model lagi off. Nyalakan: `/connectors on <id>`", naming the paused connector the role uses (a chain whose connector is on but down points to Connectors, one that names no connector points to Settings > Models). Plain reminders and commands keep working. |
 | Channel paused with outbox rows waiting | Rows wait without using up attempts. They send on resume. |
 | Channel removed with rows waiting | Rows go to the fallback channel if one is on. Otherwise they're cancelled, with an event logged. |
 | `/connectors off telegram` sent from Telegram | Allowed only when another channel or the dashboard is reachable. The reply says how to undo it. Otherwise it's refused. |
@@ -226,6 +226,7 @@ CLIProxyAPI
 - Fields: base URL (default `http://host.docker.internal:8317`), API key, protocol per role (`anthropic` uses `/v1/messages`, `openai` uses `/v1/chat/completions`).
 - Test: `GET /v1/models`, then a 1-token call per role. Shows the model list.
 - Roles: `default` (turns), `fast` (titles, summaries, reminder parsing), `vision`.
+- First model connector: the shipped roles name `cliproxy`. When a model connector turns on while `modelRoles` was never saved and names no connector that exists, the roles move to it: each keeps its default model when the connector lists it (exact id, a vendor prefix or a dotted version), else default takes the first model listed and fast and vision follow. Logged as a `model_roles` event. Saved roles are never touched.
 - Failover per role: on 5xx, 429 or a quota error, try the next connector in the chain.
 - Per agent: `agents.model_roles` holds an agent's own chain for any role. A role it leaves empty uses the global chain from Settings (then its own default, then the global default). `/model` in a chat edits the agent's chain when it has one for that role, else the global one.
 - Caching: with `routing.strategy: round-robin` across 4 Claude accounts, prompt caching mostly misses. D8 decides whether to change CLIProxyAPI's strategy (it may be shared with other tools on the host). M0 measures tokens per turn under both.

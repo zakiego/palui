@@ -66,7 +66,7 @@ Open Connectors, press Add connector and pick one under Models: [CLIProxyAPI](/d
 
 <Screenshot name="app-connector-model-desktop" alt="The CLIProxyAPI connector page: status On, with the Test and Save and reconnect buttons" />
 
-Then open Settings, Models. Each role (`default`, `fast`, `vision`) names a connector and a model id. A new install points all three at CLIProxyAPI with Claude model ids. If you added a Model gateway, or your CLIProxyAPI serves other models, pick your connector and a model it lists for each role, then save.
+Then open Settings, Models. Each role (`default`, `fast`, `vision`) names a connector and a model id. A new install starts with all three on CLIProxyAPI with Claude model ids. If your first model connector is something else, like a Model gateway, it takes over all three roles when it turns on. Each role keeps its Claude model when the connector serves it, otherwise it gets the first model the connector lists. Check the picks here and change any you like. Once you save this tab, Palui never changes the roles for you again.
 
 <Screenshot name="app-settings-models-desktop" alt="Settings, Models tab: the default, fast and vision roles, each with a connector and a model id" />
 
@@ -90,7 +90,7 @@ Send "hi" (or "halo") to your bot on Telegram. Or skip the phone: open Chats in 
 
 Try a [reminder](/docs/concepts/reminders) next: "remind me to drink water in 10 minutes" (or "ingetin minum air 10 menit lagi"). The reply echoes the time it understood. Set your time zone before the first reminder: Settings, General, Time zone. A new install uses UTC.
 
-No reply? Open Activity, Runs. A failed run names the cause, usually a model connector that can't be reached or a role that points at a model your provider doesn't serve. Palui's own short notices, like "Model lagi off", show in the chat too.
+No reply? Open Activity, Runs. A failed run names the cause, usually a model connector that can't be reached or a role that points at a model your provider doesn't serve. Palui's own short notices (like the one when no model is on) show in the chat too.
 
 Palui's own messages are casual Indonesian by default. It answers in English when you write English.
 

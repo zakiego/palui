@@ -167,7 +167,7 @@ func TestRouterOwnership(t *testing.T) {
 }
 
 func TestCommands(t *testing.T) {
-	t.Run("/status works while the model is off and the model-off text is fixed", func(t *testing.T) {
+	t.Run("/status works while the model is off, and the notice points to Settings when the chain names no connector", func(t *testing.T) {
 		d := testutil.DB(t)
 		chattest.OwnTelegram(t, d)
 		chattest.ModelChain(t, d, "cliproxy")
@@ -176,7 +176,7 @@ func TestCommands(t *testing.T) {
 		need(h.Engine.Inbound(tgMsg("/status")))
 		h.Engine.Idle()
 		texts := outboxTexts(t, d)
-		if !has(texts, chat.ModelOffText) {
+		if !has(texts, chat.ModelUnsetText(h.Engine.Ctx.AppURL)) {
 			t.Fatal(texts)
 		}
 		for _, x := range texts {

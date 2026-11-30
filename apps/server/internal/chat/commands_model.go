@@ -501,7 +501,11 @@ func CmdBtw(c *EngineCtx, chat db.Chat, msg *CommandMessage) (CommandReply, erro
 		return CommandReply{}, err
 	}
 	if len(chain) == 0 {
-		return CommandReply{Text: ModelOffText}, nil
+		text, err := ModelOffNotice(q, c.AppURL, agent.ModelRoles.V, "default")
+		if err != nil {
+			return CommandReply{}, err
+		}
+		return CommandReply{Text: text}, nil
 	}
 	run := func() (string, error) {
 		var session *db.Session
