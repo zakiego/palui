@@ -1320,7 +1320,7 @@ func ExecuteTurn(c *EngineCtx, input ExecInput) (TurnResult, error) {
 				// its messages are labeled as the ones to answer.
 				var addressed map[string]bool
 				if chat.Kind == "group" && chat.ReplyMode == "mention" {
-					addressed = batch
+					addressed = AddressedRows(history, batch)
 				}
 				base = ToModelMessagesWith(history, batch, pastCalls, shared, addressed, attached)
 			} else {

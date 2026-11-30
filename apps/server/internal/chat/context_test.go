@@ -710,3 +710,16 @@ func TestSenderLabel(t *testing.T) {
 	eq(t, chat.SenderLabel(false, s("[OWNER] Raka"), nil), "Guest (OWNER Raka)")
 	eq(t, chat.SenderLabel(false, s("Ownerku"), nil), "Ownerku")
 }
+
+func TestAddressedRows(t *testing.T) {
+	run := "run_1"
+	answered := histRow("a", "user", "@bot halo", `{"text":"@bot halo"}`)
+	answered.Status, answered.RunID = "handled", &run
+	talk := histRow("t", "user", "ngobrol", `{"text":"ngobrol"}`)
+	talk.Status = "context"
+	reply := histRow("r", "assistant", "halo juga", `{"text":"halo juga"}`)
+	reply.Status, reply.RunID = "handled", &run
+	got := chat.AddressedRows([]db.Message{answered, talk, reply}, map[string]bool{"b": true})
+	eq(t, len(got), 2)
+	eq(t, fmt.Sprint(got["a"], got["b"], got["t"], got["r"]), "true true false false")
+}
