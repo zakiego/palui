@@ -20,6 +20,7 @@ import (
 	"github.com/zakiego/palui/apps/server/internal/logx"
 	"github.com/zakiego/palui/apps/server/internal/models"
 	"github.com/zakiego/palui/apps/server/internal/outbox"
+	"github.com/zakiego/palui/apps/server/internal/settings"
 	"github.com/zakiego/palui/apps/server/internal/strx"
 )
 
@@ -137,21 +138,87 @@ func (s *Supervisor) setStatus(id, status string, detail *string) {
 	}
 }
 
-// writeStatus is SetStatus plus OnOnline when the connector just turned on.
+// writeStatus is SetStatus plus, when the connector just turned on, role
+// adoption for a model connector and then OnOnline (so the turns it retries
+// see the new roles).
 func (s *Supervisor) writeStatus(id, status string, detail *string) error {
-	was := ""
-	if status == "on" && s.opts.OnOnline != nil {
+	was, kind := "", ""
+	if status == "on" {
 		if row, ok, err := Get(s.opts.DB, id); err == nil && ok {
-			was = row.Status
+			was, kind = row.Status, row.Kind
 		}
 	}
 	if err := SetStatus(s.opts.DB, id, status, detail, s.clock()); err != nil {
 		return err
 	}
-	if status == "on" && was != "" && was != "on" && s.opts.OnOnline != nil {
-		go s.opts.OnOnline(id)
+	if status == "on" && was != "" && was != "on" && (kind == "model" || s.opts.OnOnline != nil) {
+		go func() {
+			if kind == "model" {
+				s.adoptModelRoles(id)
+			}
+			if s.opts.OnOnline != nil {
+				s.opts.OnOnline(id)
+			}
+		}()
 	}
 	return nil
+}
+
+// AdoptTimeout bounds the model list a connector is asked for when it takes
+// the model roles over.
+const AdoptTimeout = 10 * time.Second
+
+// adoptModelRoles points the model roles at a model connector that just
+// turned on, when the owner never set them and they name no connector that
+// exists (models.AdoptConnector). Without it, an install whose only model is
+// a gateway answers every message with the model-off notice.
+func (s *Supervisor) adoptModelRoles(id string) {
+	log := s.opts.Log.Child(logx.Fields{"connector_id": id})
+	ok, err := models.CanAdopt(s.opts.DB, id)
+	if err != nil {
+		log.Error("model role check failed", logx.Fields{"error": err})
+		return
+	}
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), AdoptTimeout)
+	defer cancel()
+	out, err := s.Action(ctx, id, "listModels", nil)
+	if err != nil {
+		log.Warn("model roles not adopted: no model list", logx.Fields{"error": err})
+		return
+	}
+	var list []string
+	if out != nil {
+		if v, ok := out.Get("models"); ok {
+			items, _ := v.([]any)
+			for _, item := range items {
+				if m, ok := item.(string); ok && m != "" {
+					list = append(list, m)
+				}
+			}
+		}
+	}
+	var roles settings.ModelRoles
+	changed := false
+	err = s.opts.DB.Tx(func(tx db.Q) error {
+		var err error
+		roles, changed, err = models.AdoptConnector(tx, id, list, s.clock())
+		if err != nil || !changed {
+			return err
+		}
+		msg := fmt.Sprintf("Model roles now use %s: default %s, fast %s, vision %s. Change them in Settings > Models.", id, roles.Default[0].Model, roles.Fast[0].Model, roles.Vision[0].Model)
+		_, err = events.Log(tx, events.Input{ConnectorID: &id, Kind: "model_roles", Message: msg}, s.clock())
+		return err
+	})
+	if err != nil {
+		log.Error("model role adoption failed", logx.Fields{"error": err})
+		return
+	}
+	if changed {
+		log.Info("model roles adopted", logx.Fields{"default": roles.Default[0].Model, "fast": roles.Fast[0].Model, "vision": roles.Vision[0].Model})
+	}
 }
 
 // armRetry reconciles at `at` (mu held).
