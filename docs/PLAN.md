@@ -235,7 +235,7 @@ Model gateway
 - Same shape, any OpenAI- or Anthropic-compatible endpoint, several allowed. Usually the fallback.
 
 Budget
-- Per turn: 12 steps, 120 s wall clock, about 64 tools loaded up front. Past that, tool search takes over: tools loaded earlier in the session go first, then skills, memory and the rest, one slot goes to `palui__search_tools`, and every other enabled tool is named in the capability list and loaded on demand by keyword or exact name. Loaded tools join the active set from the next step and stay for the session (`sessions.loaded_tools`, 20 most recent).
+- Per turn: 12 steps, 300 s wall clock, about 64 tools loaded up front. Past that, tool search takes over: tools loaded earlier in the session go first, then skills, memory and the rest, one slot goes to `palui__search_tools`, and every other enabled tool is named in the capability list and loaded on demand by keyword or exact name. Loaded tools join the active set from the next step and stay for the session (`sessions.loaded_tools`, 20 most recent).
 - Global: a daily token cap, a per-job daily cap, and a max of 60 runs per hour. Hitting a cap pauses turns and tells me on the channel.
 - Tokens read from the prompt cache count at 10% against the global, agent, job and flow caps, about their price next to fresh input. Fresh input, cache writes and output count in full.
 - `/stop` aborts the running turn (`abortSignal`). `/status` shows the model, tokens today and connector states.
