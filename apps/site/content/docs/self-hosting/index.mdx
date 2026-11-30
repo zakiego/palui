@@ -51,7 +51,7 @@ volumes:
 The rules behind it:
 
 - One service. The image is about 37 MB: a distroless base (CA certificates, no shell or package manager) and the `palui` binary with the dashboard built in.
-- The healthcheck is liveness only: `/health` answers 200 unless the database schema is newer than the code. Connector state goes in the `/health` body, never in the exit code, so a WhatsApp outage can't fail a deploy.
+- The healthcheck is liveness only: [`/health`](/docs/api#get-health) answers 200 unless the database schema is newer than the code. Connector state goes in the `/health` body, never in the exit code, so a WhatsApp outage can't fail a deploy.
 - `stop_grace_period: 60s`. On SIGTERM the server drains: it stops taking new turns, finishes the current step and releases its outbox claims.
 - `app` is bound to `127.0.0.1`. Your proxy or tunnel is the only way in.
 - `name: palui` names the project, so the container is `palui-app-1` and the volume is `palui_data`.
