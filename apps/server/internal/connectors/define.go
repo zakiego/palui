@@ -8,6 +8,7 @@ package connectors
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
 	"github.com/zakiego/palui/apps/server/internal/db"
 	"github.com/zakiego/palui/apps/server/internal/jsonx"
@@ -250,6 +251,25 @@ type InboundMedia struct {
 // ContextPhotoMaxBytes caps a photo kept from group talk (ADR 0003).
 // WhatsApp sends photos compressed, usually well under 1 MB.
 const ContextPhotoMaxBytes = 5 * 1024 * 1024
+
+// PDFMaxBytes caps a PDF a channel downloads for the model to read. Other
+// documents keep the channel's own (smaller) limit, since only small text
+// files are read and the rest reach the model by name.
+const PDFMaxBytes = 10 * 1024 * 1024
+
+// IsPDF: a document is a PDF by its mime type or, when the sender's app
+// didn't say (application/octet-stream), by its file name.
+func IsPDF(mimeType, filename string) bool {
+	mt := strings.ToLower(strings.TrimSpace(mimeType))
+	if i := strings.IndexByte(mt, ';'); i >= 0 {
+		mt = strings.TrimSpace(mt[:i])
+	}
+	if mt == "application/pdf" || mt == "application/x-pdf" {
+		return true
+	}
+	return (mt == "" || mt == "application/octet-stream" || mt == "binary/octet-stream") &&
+		strings.HasSuffix(strings.ToLower(filename), ".pdf")
+}
 
 // InboundQuote is the message an inbound one quotes, as the channel saw it.
 type InboundQuote struct {

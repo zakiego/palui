@@ -9355,7 +9355,7 @@
      "document": {
       "file_id": "d2",
       "file_unique_id": "e",
-      "file_name": "big.pdf",
+      "file_name": "big.zip",
       "file_size": 5242880
      }
     }
@@ -9370,7 +9370,7 @@
      "senderExternalId": "42",
      "senderName": "Zaki M",
      "channelMsgId": "526",
-     "text": "baca ini\n[document big.pdf (5.0 MB) is over the 1 MB limit and was not read]",
+     "text": "baca ini\n[document big.zip (5.0 MB) is over the 1 MB limit and was not read]",
      "at": 1700000000000
     }
    ],
@@ -11763,9 +11763,9 @@
     },
     "message": {
      "documentMessage": {
-      "fileName": "big.pdf",
+      "fileName": "big.zip",
       "fileLength": 5242880,
-      "mimetype": "application/pdf"
+      "mimetype": "application/zip"
      }
     },
     "messageTimestamp": 1700000000,
@@ -11779,7 +11779,7 @@
      "chatExternalId": "628123456789@s.whatsapp.net",
      "chatKind": "dm",
      "senderExternalId": "628123456789@s.whatsapp.net",
-     "text": "[document big.pdf is over the 1 MB limit and was not read]",
+     "text": "[document big.zip is over the 1 MB limit and was not read]",
      "at": 1700000000000,
      "senderName": "Zaki",
      "chatTitle": "Zaki",
@@ -11798,7 +11798,7 @@
     },
     "message": {
      "documentMessage": {
-      "fileName": "liar.pdf",
+      "fileName": "liar.zip",
       "fileLength": 100
      }
     },
@@ -11813,7 +11813,7 @@
      "chatExternalId": "628123456789@s.whatsapp.net",
      "chatKind": "dm",
      "senderExternalId": "628123456789@s.whatsapp.net",
-     "text": "[document liar.pdf is over the 1 MB limit and was not read]",
+     "text": "[document liar.zip is over the 1 MB limit and was not read]",
      "at": 1700000000000,
      "senderName": "Zaki",
      "chatTitle": "Zaki",

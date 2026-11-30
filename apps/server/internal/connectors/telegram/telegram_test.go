@@ -358,12 +358,39 @@ func TestInbound(t *testing.T) {
 		e.claimed(t)
 		e.fake.FeedJSON(messageUpdate(`{"document":{"file_id":"d1","file_unique_id":"d","file_name":"catatan.txt","mime_type":"text/plain","file_size":10}}`, ""))
 		eq(t, e.ctx.Inbound()[0].Media, []connectors.InboundMedia{{Kind: "document", MimeType: "text/plain", Filename: "catatan.txt", Data: base64.StdEncoding.EncodeToString([]byte("bytes:d1"))}})
-		e.fake.FeedJSON(messageUpdate(`{"caption":"baca ini","document":{"file_id":"d2","file_unique_id":"e","file_name":"big.pdf","file_size":5242880}}`, ""))
+		e.fake.FeedJSON(messageUpdate(`{"caption":"baca ini","document":{"file_id":"d2","file_unique_id":"e","file_name":"big.zip","file_size":5242880}}`, ""))
 		in := e.ctx.Inbound()[1]
 		eq(t, len(in.Media), 0)
 		if !strings.Contains(in.Text, "baca ini") || !strings.Contains(in.Text, "over the 1 MB limit") {
 			t.Fatal(in.Text)
 		}
+		eq(t, len(e.fetched), 1)
+		// A PDF is read up to 10 MB.
+		e.fake.FeedJSON(messageUpdate(`{"caption":"baca ini","document":{"file_id":"d3","file_unique_id":"f","file_name":"pengumuman.pdf","mime_type":"application/pdf","file_size":5242880}}`, ""))
+		in = e.ctx.Inbound()[2]
+		eq(t, in.Media, []connectors.InboundMedia{{Kind: "document", MimeType: "application/pdf", Filename: "pengumuman.pdf", Caption: "baca ini", Data: base64.StdEncoding.EncodeToString([]byte("bytes:d3"))}})
+		e.fake.FeedJSON(messageUpdate(`{"document":{"file_id":"d4","file_unique_id":"g","file_name":"huge.pdf","mime_type":"application/pdf","file_size":11534336}}`, ""))
+		in = e.ctx.Inbound()[3]
+		eq(t, []any{len(in.Media), in.Text}, []any{0, "[document huge.pdf (11.0 MB) is over the 10 MB limit and was not read]"})
+		eq(t, len(e.fetched), 2)
+	})
+	t.Run("reads the PDF a reply quotes, not other quoted documents", func(t *testing.T) {
+		e := setup(t)
+		e.claimed(t)
+		group := `"chat":{"id":-100777,"type":"group","title":"Kebun"}`
+		e.ctx.Services.WantsMedia = func(m connectors.InboundMessage) bool { return m.Addressed }
+		quoting := func(text, doc string) string {
+			return `{` + group + `,"text":"` + text + `","entities":[{"type":"mention","offset":0,"length":15}],"reply_to_message":{"message_id":5,"date":0,` + group + `,"from":{"id":77,"is_bot":false,"first_name":"Bayu"},"document":` + doc + `}}`
+		}
+		pdf := `{"file_id":"q1","file_unique_id":"q","file_name":"pengumuman.pdf","mime_type":"application/pdf","file_size":3000000}`
+		e.fake.FeedJSON(messageUpdate(quoting("@palui_test_bot baca dong", pdf), strangerJSON))
+		in := e.ctx.Inbound()[0]
+		eq(t, []any{in.Text, in.ReplyToChannelMsgID}, []any{"@palui_test_bot baca dong\n[the quoted document is attached]", "5"})
+		eq(t, in.Media, []connectors.InboundMedia{{Kind: "document", MimeType: "application/pdf", Filename: "pengumuman.pdf", Data: base64.StdEncoding.EncodeToString([]byte("bytes:q1"))}})
+		docx := `{"file_id":"q2","file_unique_id":"r","file_name":"surat.docx","mime_type":"application/msword","file_size":3000}`
+		e.fake.FeedJSON(messageUpdate(quoting("@palui_test_bot baca", docx), strangerJSON))
+		in = e.ctx.Inbound()[1]
+		eq(t, []any{in.Text, len(in.Media)}, []any{"@palui_test_bot baca", 0})
 		eq(t, len(e.fetched), 1)
 	})
 	t.Run("does not download media from strangers", func(t *testing.T) {

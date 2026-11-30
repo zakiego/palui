@@ -764,15 +764,45 @@ func TestInbound(t *testing.T) {
 		conntest.Until(t, func() bool { return e.ctx.InboundCount() == 6 })
 		eq(t, []any{e.ctx.Inbound()[4].Text, e.ctx.Inbound()[5].Text}, []any{"@bot dengar", "@bot ini"})
 		eq(t, e.sock().Downloads(), []string{"GST1", "GST1"})
+
+		// A quoted PDF in group talk ("@bot baca dong", rpt_0mx2sm0aa30p4u9cmle)
+		// is fetched, so the inbox can read it.
+		pdfMsg := &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("pengumuman.pdf"), Mimetype: proto.String("application/pdf"), FileLength: proto.Uint64(3 * 1024 * 1024)}}
+		e.sock().Message(dm("GR6", quoting("@bot baca dong", true, pdfMsg), inGroup), "")
+		conntest.Until(t, func() bool { return e.ctx.InboundCount() == 7 })
+		in = e.ctx.Inbound()[6]
+		eq(t, []any{in.Text, in.Quoted.Media, in.Media}, []any{"@bot baca dong\n[the quoted document is attached]", "[document: pengumuman.pdf]",
+			[]connectors.InboundMedia{{Kind: "document", MimeType: "application/pdf", Filename: "pengumuman.pdf", Data: base64.StdEncoding.EncodeToString([]byte("media:GST1"))}}})
+
+		// A quoted PDF over the limit says why it wasn't read; nothing is fetched.
+		hugePDF := &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("huge.pdf"), Mimetype: proto.String("application/pdf"), FileLength: proto.Uint64(11 * 1024 * 1024)}}
+		e.sock().Message(dm("GR7", quoting("@bot baca", true, hugePDF), inGroup), "")
+		// Other quoted documents still reach the model by name only.
+		docx := &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("surat.docx"), Mimetype: proto.String("application/vnd.openxmlformats-officedocument.wordprocessingml.document")}}
+		e.sock().Message(dm("GR8", quoting("@bot baca", true, docx), inGroup), "")
+		conntest.Until(t, func() bool { return e.ctx.InboundCount() == 9 })
+		eq(t, []any{e.ctx.Inbound()[7].Text, len(e.ctx.Inbound()[7].Media)}, []any{"@bot baca\n[the quoted document could not be read: document huge.pdf is over the 10 MB limit and was not read]", 0})
+		eq(t, []any{e.ctx.Inbound()[8].Text, e.ctx.Inbound()[8].Quoted.Media, len(e.ctx.Inbound()[8].Media)}, []any{"@bot baca", "[document: surat.docx]", 0})
+		eq(t, e.sock().Downloads(), []string{"GST1", "GST1", "GST1"})
 	})
-	t.Run("does not download documents over 1 MB", func(t *testing.T) {
+	t.Run("downloads PDFs up to 10 MB, other documents up to 1 MB", func(t *testing.T) {
 		e, _ := openRunning(t, opts{})
-		e.sock().Message(dm("DOC1", &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("big.pdf"), FileLength: proto.Uint64(5 * 1024 * 1024), Mimetype: proto.String("application/pdf")}}, nil), "")
+		e.sock().Message(dm("DOC1", &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("big.docx"), FileLength: proto.Uint64(5 * 1024 * 1024), Mimetype: proto.String("application/msword")}}, nil), "")
 		conntest.Until(t, func() bool { return e.ctx.InboundCount() == 1 })
 		if !strings.Contains(e.ctx.Inbound()[0].Text, "over the 1 MB limit") {
 			t.Fatal(e.ctx.Inbound()[0].Text)
 		}
 		eq(t, e.sock().Downloads(), []string(nil))
+		e.sock().Message(dm("DOC2", &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("big.pdf"), FileLength: proto.Uint64(5 * 1024 * 1024), Mimetype: proto.String("application/pdf")}}, nil), "")
+		conntest.Until(t, func() bool { return e.ctx.InboundCount() == 2 })
+		in := e.ctx.Inbound()[1]
+		eq(t, []any{in.Text, len(in.Media), in.Media[0].SaveOnly}, []any{"", 1, false})
+		e.sock().Message(dm("DOC3", &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("huge.pdf"), FileLength: proto.Uint64(11 * 1024 * 1024), Mimetype: proto.String("application/pdf")}}, nil), "")
+		conntest.Until(t, func() bool { return e.ctx.InboundCount() == 3 })
+		if !strings.Contains(e.ctx.Inbound()[2].Text, "over the 10 MB limit") {
+			t.Fatal(e.ctx.Inbound()[2].Text)
+		}
+		eq(t, e.sock().Downloads(), []string{"DOC2"})
 	})
 	t.Run("fetches photos and documents for a chat that auto-saves, never stickers or voice notes", func(t *testing.T) {
 		e, _ := openRunning(t, opts{})
@@ -785,7 +815,7 @@ func TestInbound(t *testing.T) {
 		in := e.ctx.Inbound()[0]
 		eq(t, []any{in.Text, len(in.Media), in.Media[0].SaveOnly, in.Media[0].Caption, in.Media[0].Data != ""}, []any{"struk", 1, true, "struk", true})
 		// A 5 MB document someone asked about: saved, but too big for the model.
-		big := &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("big.pdf"), FileLength: proto.Uint64(5 * 1024 * 1024), Mimetype: proto.String("application/pdf"), Caption: proto.String("@bot simpan"),
+		big := &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{FileName: proto.String("big.docx"), FileLength: proto.Uint64(5 * 1024 * 1024), Mimetype: proto.String("application/msword"), Caption: proto.String("@bot simpan"),
 			ContextInfo: &waE2E.ContextInfo{MentionedJID: []string{"628000001472@s.whatsapp.net"}}}}
 		e.sock().Message(dm("AS2", big, inGroup), "")
 		conntest.Until(t, func() bool { return e.ctx.InboundCount() == 2 })

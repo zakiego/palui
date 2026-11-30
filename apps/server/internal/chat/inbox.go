@@ -422,8 +422,9 @@ func PrepareMedia(ctx context.Context, q db.Q, row db.Message, running []connect
 			kept = append(kept, mediaEntry("kind", "audio", "mimeType", m.MimeType, "note", "transcribed by "+transcriber.ID))
 			continue
 		}
-		// Documents: small text files are inlined, the rest is named only. The
-		// bytes stay on the row so the attachments tools can save the file.
+		// Documents: small text files are inlined, a PDF's text is extracted
+		// (readPDF), the rest is named only. The bytes stay on the row so the
+		// attachments tools can save the file.
 		name := "dokumen"
 		if m.Filename != nil {
 			name = *m.Filename
@@ -433,7 +434,11 @@ func PrepareMedia(ctx context.Context, q db.Q, row db.Message, running []connect
 			filename = *m.Filename
 		}
 		var entry *jsonx.Object
-		if data != "" && isTextDoc(m.MimeType, filename) && decodedSize(data) <= MaxInlineDocBytes {
+		if data != "" && connectors.IsPDF(m.MimeType, filename) {
+			text, note := readPDF(name, DecodeBase64(data))
+			texts = append(texts, text)
+			entry = mediaEntry("kind", "document", "mimeType", "application/pdf", "filename", name, "note", note)
+		} else if data != "" && isTextDoc(m.MimeType, filename) && decodedSize(data) <= MaxInlineDocBytes {
 			texts = append(texts, fmt.Sprintf("[file: %s]\n%s", name, strx.DecodeUTF8(DecodeBase64(data))))
 			entry = mediaEntry("kind", "document", "mimeType", m.MimeType, "filename", name, "note", "inlined")
 		} else {
