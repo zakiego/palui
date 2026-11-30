@@ -45,6 +45,47 @@ func TestMasterKey(t *testing.T) {
 	}
 }
 
+func TestMasterKeyProdRules(t *testing.T) {
+	good := "0123456789abcdef0123456789abcdef"
+	cases := []struct {
+		key  string
+		want error
+	}{
+		{"", config.ErrNoMasterKey},
+		{"short", config.ErrShortMasterKey},
+		{good[:31], config.ErrShortMasterKey},
+		{config.PlaceholderMasterKey, config.ErrPlaceholderMasterKey},
+		{" " + config.PlaceholderMasterKey + " ", config.ErrPlaceholderMasterKey},
+		{good, nil},
+	}
+	for _, tc := range cases {
+		k, err := config.MasterKey(config.FromMap(map[string]string{"NODE_ENV": "production", "MASTER_KEY": tc.key}))
+		if !errors.Is(err, tc.want) {
+			t.Fatalf("%q: got %v, want %v", tc.key, err, tc.want)
+		}
+		if tc.want == nil && k != tc.key {
+			t.Fatalf("%q: got key %q", tc.key, k)
+		}
+		if tc.want != nil && k != "" {
+			t.Fatalf("%q: leaked key %q", tc.key, k)
+		}
+		if _, err := config.AdminToken(config.FromMap(map[string]string{"NODE_ENV": "production", "MASTER_KEY": tc.key})); !errors.Is(err, tc.want) {
+			t.Fatalf("admin token %q: got %v, want %v", tc.key, err, tc.want)
+		}
+	}
+}
+
+func TestMasterKeyDevKeepsShortKeys(t *testing.T) {
+	// Dev never refuses at start: the dev key fills in when unset, and an
+	// explicit key is passed through (secret.DeriveKey still checks length).
+	for _, key := range []string{"x", config.PlaceholderMasterKey} {
+		k, err := config.MasterKey(config.FromMap(map[string]string{"MASTER_KEY": key}))
+		if err != nil || k != key {
+			t.Fatal(key, k, err)
+		}
+	}
+}
+
 func TestSetOverrides(t *testing.T) {
 	config.Set(&config.Config{DataDir: "/tmp/x"})
 	defer config.Set(nil)
