@@ -14,9 +14,9 @@ A session is the current stretch of a chat that the model sees. Each chat has on
 </MessageFlowDiagram>
 
 1. Inbox. Every inbound message is written to the database with status `pending` before the channel handler returns. Pending rows are replayed on start, so a message sent in the middle of a deploy still gets an answer.
-2. Router. It identifies the channel and sender. Non-owners are dropped. Commands (`/new`, `/stop`, `/status`, `/connectors`, `/report`, `/agent`) and approval answers are handled here and never reach the model.
+2. Router. It identifies the channel and sender. A message from anyone else gets no reply, unless that chat has an agent. Commands (`/new`, `/stop`, `/status` and the rest, see [Chat commands](/docs/chat-commands)) and approval answers are handled here and never reach the model.
 3. Per-chat queue. One turn at a time per chat. Messages that arrive mid-turn are batched into the next turn.
-4. Context. The chat's [agent](/docs/concepts/agents) persona, the current date and time (WITA by default), the list of enabled capabilities, your recall profile, and the session.
+4. Context. The chat's [agent](/docs/concepts/agents) persona, the current date and time in your time zone (UTC until you pick one in Settings), the list of enabled capabilities, your recall profile, and the session.
 5. Model loop. The model runs with tools from every enabled connector, within the [turn budget](/docs/concepts/tool-classes#budgets). A tool that needs approval ends the turn and saves it (see [Approvals](/docs/concepts/approvals)).
 6. Reply. The reply goes to the outbox, split and formatted for the channel.
 7. Bookkeeping. Tokens, tool calls and duration are recorded as a run, visible on the Activity page.
@@ -25,14 +25,14 @@ A session is the current stretch of a chat that the model sees. Each chat has on
 
 The session part of the context is a summary plus the last 30 messages. The tool calls those turns made come with them, each with a short preview of its result, so Palui knows what it really did earlier and doesn't re-check it on every message.
 
-Past about 40 messages, compaction runs: the `fast` model role writes a summary, and older messages leave the context. They stay in the database and on the Chats page. If [recall auto-save](/docs/concepts/memory) is on, it runs at this point too.
+Past about 40 messages, compaction runs: the `fast` model role writes a summary, and older messages leave the context. They stay in the database and on the Chats page.
 
 ## Starting fresh with /new
 
-`/new` closes the current session and starts an empty one in the same chat. Auto-save to recall runs for the session you just closed.
+`/new` closes the current session and starts an empty one in the same chat. Anything recall auto-save hasn't stored yet is saved first.
 
 ## Delivery
 
 Delivery is at least once. A reply or reminder is an outbox row, and it's marked `sent` only after the channel acknowledges it. Rows stuck in `sending` for more than 5 minutes go back to `pending` and are retried. A rare duplicate is possible. A lost message isn't supposed to be.
 
-On shutdown the runtime drains: it stops taking new turns, finishes the current step and releases its outbox claims. Together with the durable inbox, that's why a deploy doesn't drop messages. See [Upgrades](/docs/self-hosting/upgrades).
+On shutdown the server drains: it stops taking new turns, finishes the current step and releases its outbox claims. Together with the durable inbox, that's why a deploy doesn't drop messages. See [Upgrades](/docs/self-hosting/upgrades).

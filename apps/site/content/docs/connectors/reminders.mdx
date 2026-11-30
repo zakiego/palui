@@ -1,5 +1,5 @@
 ---
-title: Reminders
+title: Reminders connector
 description: The built-in Reminders skill gives the model tools to create, list, change, cancel and snooze reminders.
 ---
 
@@ -20,7 +20,7 @@ Nothing to set up. Reminders is a built-in skill and is created on first boot. I
 
 | Tool | What it does |
 |---|---|
-| `set_reminder` | Create a reminder. Echoes the parsed time back, like "Besok, Rabu 11 Nov, 09.00 WITA". |
+| `set_reminder` | Create a reminder. Echoes the parsed time back, like "Besok, Rabu 11 Nov, 09.00 WITA" (with the time zone set to `Asia/Makassar`). |
 | `list_reminders` | List reminders |
 | `update_reminder` | Change a reminder |
 | `cancel_reminder` | Cancel a reminder |
@@ -30,13 +30,8 @@ Each tool's class is shown in the dashboard and decides when it needs approval. 
 
 ## Replies on a reminder
 
-When a reminder fires, it comes with Done and Snooze (10m, 1h, tomorrow 09.00):
-
-- Telegram: inline buttons.
-- WhatsApp: quote the reminder and reply "done" or "tunda 1j" (snooze 1 hour).
-
-These replies are handled by the router and don't need the model.
+Done and Snooze on a fired reminder are handled by the router and don't need the model. See [Reminder replies](/docs/chat-commands#reminder-replies).
 
 ## Pause and remove
 
-Pausing hides the reminder tools from the model, from the next turn on. Reminders you've already set still fire, and the card says so. Plain reminders never call the model, so they keep firing even when every model connector is paused.
+Pausing hides the reminder tools from the model, from the next turn on. Reminders you've already set still fire, and the Reminders card on the Connectors page says so. Plain reminders never call the model, so they keep firing even when every model connector is paused.

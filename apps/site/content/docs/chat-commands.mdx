@@ -1,6 +1,6 @@
 ---
 title: Chat commands
-description: Reference for every chat command, from /help and /status to /model, /btw, /id and /report, plus the approval and reminder replies Palui understands on every channel.
+description: Every chat command, from /help and /status to /model and /report, plus the approval and reminder replies.
 ---
 
 Commands start with a slash. The router handles them before anything else, so they never start a turn, and all but `/btw` and `/compact` work even when every model connector is paused. Only the owner can use them. From anyone else they're plain text: in a chat with an agent they go to the agent as a normal message, and anywhere else they're dropped.
@@ -13,7 +13,7 @@ Commands start with a slash. The router handles them before anything else, so th
 | `/connectors` | Lists every connector with its state. On Telegram each one has an inline button to flip it. |
 | `/connectors on <id>` | Turns a connector on (resumes it). |
 | `/connectors off <id>` | Pauses a connector. Credentials are kept. |
-| `/new` | Starts a new session in this chat. recall auto-save runs for the one you just closed. |
+| `/new` | Starts a new session in this chat. Anything recall auto-save hasn't stored yet is saved first. |
 | `/stop` | Aborts the turn that's running in this chat. |
 | `/compact` | Folds the older messages of this session into its summary now. The last 6 stay as they are. |
 | `/btw <question>` | Asks a side question. The session is the context, but the question and the answer stay out of it. |
@@ -31,6 +31,8 @@ Commands start with a slash. The router handles them before anything else, so th
 | `/agent off` | Goes back to Palui. Other people in this chat stop getting answers. |
 | `/reply all` | In a group, answers every message instead of only mentions and replies. |
 | `/reply mention` | In a group, answers only @mentions and replies to the agent again. This is the default. |
+| `/ack` | Shows whether the thinking reaction is on in this chat. |
+| `/ack on`, `/ack off`, `/ack <emoji>` | Turns the reaction on or off, or changes its emoji. WhatsApp only; other channels show typing. |
 
 `<id>` is the connector id shown by `/connectors`, for example `telegram`, `cliproxy` or `recall`.
 
@@ -41,7 +43,7 @@ Commands start with a slash. The router handles them before anything else, so th
 /connectors on recall
 ```
 
-Connecting a new connector and removing one stay in the dashboard. Chat only pauses and resumes. Pausing applies from the next turn. See [Connectors](/docs/concepts/connectors).
+Connecting a new connector and removing one stay in the dashboard (or the [CLI](/docs/cli) for connecting). Chat only pauses and resumes. Pausing applies from the next turn. See [How connectors work](/docs/concepts/connectors).
 
 ### /model and /models
 
@@ -53,7 +55,7 @@ Connecting a new connector and removing one stay in the dashboard. Chat only pau
 
 `/model <name>` takes a full model id or a part of one. If the part matches several models, the reply lists them and nothing changes. The model goes first in the role's chain on every running connector that offers it, and the old chain stays behind it as the fallback. Write `<connector>/<model>` to pick one connector.
 
-This is the same setting as Models on the dashboard's Settings page, so it holds for every chat and agent, from the next message on. Messages with images use the `vision` role, which `/model <name>` doesn't touch.
+This is the same setting as Models on the dashboard's Settings page, so it holds for every chat and agent that uses the global models, from the next message on. If this chat's agent has its own models (its Settings tab, Model), `/model` changes that agent only. The reply says which. Messages with images use the `vision` role, which `/model <name>` doesn't touch.
 
 ### /btw
 
@@ -123,7 +125,7 @@ If the only model connector is paused, any normal message gets this fixed reply:
 Model lagi off. Nyalakan: /connectors on cliproxy
 ```
 
-(The model is off. Turn it on with this command.) `/btw` gets the same reply. The other commands and plain reminders keep working.
+(The model is off. Turn it on with this command.) The text names `cliproxy` whichever model connector you use. `/btw` gets the same reply. The other commands and plain reminders keep working.
 
 ## Approval answers
 

@@ -1,9 +1,9 @@
 ---
 title: Channels
-description: Channels are the connectors you talk to Palui through. v1 ships Telegram, WhatsApp and the dashboard web chat, DMs only.
+description: "Channels are the connectors you talk to Palui through: Telegram, WhatsApp and the dashboard web chat."
 ---
 
-A channel is a connector of kind `channel`. It receives your messages, hands them to the runtime, and sends replies, reminders and approval prompts back. v1 has three:
+A channel is a connector of kind `channel`. It receives your messages, hands them to the server, and sends replies, reminders and approval prompts back.
 
 | Channel | How it connects | Notes |
 |---|---|---|
@@ -17,29 +17,29 @@ All three go through the same router and the same agent turn. A reply always goe
 
 Palui has one owner. Each channel learns who that is when you connect it:
 
-- Telegram: you open a one-time `t.me` link with a nonce and press Start. Only that `/start` claims the owner.
-- WhatsApp: you enter your phone number in the wizard. Palui also learns your WhatsApp LID from your first DM and stores both.
+- Telegram: you open a one-time `t.me` link with a one-time code and press Start. Only that `/start` claims the owner.
+- WhatsApp: you enter your phone number in the wizard. Palui also learns your WhatsApp LID (the hidden id WhatsApp uses in place of a number) from your first DM and stores both.
 - Web chat: you're signed in to the dashboard with your passkey.
 
-Messages from anyone else are dropped silently. Palui never replies to them, and the reason is logged as a sentence. Messages the bot sent itself (`fromMe` on WhatsApp) are dropped too.
+Messages from anyone else get no reply unless you gave that chat an [agent](/docs/concepts/agents). Palui logs why. Messages the bot sent itself (`fromMe` on WhatsApp) are dropped too.
 
-## DMs only in v1
+## Groups and other people
 
-v1 answers direct messages only. Group chats are planned: the code path exists, but the UI is hidden and it's not supported in v1.
+Out of the box Palui answers only you. To have it answer in a group, or in a DM someone else started, give that chat an [agent](/docs/concepts/agents). A chat with no agent gets no reply, and shows on the Chats page marked Off.
 
 ## When a channel is paused or removed
 
 - Paused: replies and reminders waiting in the outbox stay there without using up retry attempts. They send when you resume.
 - Removed: waiting rows go to the fallback channel if one is on. Otherwise they're cancelled and an event is logged.
-- Reminder fallback: after 2 failed send attempts, a reminder can fall back to your other channel. It's a setting.
+- Reminder fallback: after 2 failed send attempts, a reminder can fall back to your other channel. Turn it on with Fallback channel in Settings, General.
 - You can't switch off the channel you're typing from unless another channel or the dashboard is reachable. See [Chat commands](/docs/chat-commands).
 
 ## Media
 
-Telegram accepts photos (read with the `vision` model role), voice messages (transcribed by [Voice-in](/docs/connectors/voice-in)) and small documents (text extracted). Palui replies with text only. Voice replies are planned, not in v1.
+Telegram accepts photos (read with the `vision` model role), voice messages (transcribed by [Voice-in](/docs/connectors/voice-in)), PDFs up to 10 MB and other documents up to 1 MB (text extracted). Palui replies in text, and can send an existing photo, file, voice note, video or sticker with `send_media` (see [Attachments](/docs/connectors/attachments#sending-media)). It doesn't generate images or speech.
 
-## Dev versus prod
+## Running a second Palui
 
 A Telegram bot token can only have one long-polling consumer, so a dev instance needs its own bot token. In dev mode Palui refuses to start a channel whose token matches the production one.
 
-Next: [Chats and sessions](/docs/concepts/chats-and-sessions) covers what happens to a message after it arrives.
+Next: [How connectors work](/docs/concepts/connectors) covers how a channel, like every other connector, is added, paused and removed.

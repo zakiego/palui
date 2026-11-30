@@ -10,27 +10,27 @@ Palui has one owner and assumes everything else is untrusted: other people messa
 - Passkeys only. Sessions live in the database and last 30 days.
 - There's no way to create an account over HTTP, from the first boot on.
 - The owner account comes from `docker compose exec app palui owner invite`, a single-use link valid for 15 minutes. You need shell access to the Docker host to run it.
-- The same command is the recovery path for a lost passkey.
+- The same command is the recovery path for a lost passkey. Using a recovery link removes every old passkey and signs out every session, so register a new passkey right after. It does not revoke MCP tokens or OAuth connections. If a device that held one is gone, revoke it with `palui mcp list` and `palui mcp revoke <id>`.
 - App routes are `noindex`.
 - AI agents reach the MCP server at `/mcp` only with a bearer token: a personal token, or an OAuth connection you allowed while signed in. Both are listed and revocable in Settings, and stored as hashes. See [MCP access](/docs/mcp-access).
 
 ## Channel owner
 
 - Telegram: claimed with a one-time `t.me` link carrying a nonce. The nonce is single use and expires after 10 minutes.
-- WhatsApp: your phone number, entered in the wizard, plus the LID Palui learns from your first DM.
+- WhatsApp: your phone number, entered in the wizard, plus the LID (the hidden id WhatsApp uses in place of a number) Palui learns from your first DM.
 - Members are never the owner. Commands, approvals and buttons stay yours.
-- Everyone else is dropped silently. Palui doesn't reply, and the drop is logged with the reason.
+- Everyone else gets no reply unless you gave that chat an agent. The drop is logged with the reason.
 
 ## What the agent may do
 
 - Tool classes fail closed. Every tool is `read`, `write` or `destructive`, and an unclassified tool is `destructive`. See [Tool classes](/docs/concepts/tool-classes).
-- Approvals. In your own chats, `destructive` tools always ask you first. The runtime enforces it, not the prompt. See [Approvals](/docs/concepts/approvals).
+- Approvals. In your own chats, `destructive` tools always ask you first. The server enforces it, not the prompt. See [Approvals](/docs/concepts/approvals).
 - The taint rule. A turn that reads untrusted content (web fetch, a webhook payload, an `external` MCP server) is tainted: auto-save skips it, and in jobs every write asks anyway. In your own chats, approvals follow the agent's settings and the tool class only, so the same tool always gets the same answer. Accepted risk: a page the agent read in your chat can make it run a `write` tool you didn't set to ask. Turn on the agent's "Ask before writes after reading outside content" switch to make writes ask after untrusted content, in that turn and while the result is in the history. See [The taint rule](/docs/concepts/taint-rule).
 - Shared chats. A group or someone else's DM only gets tools whose data stays in that chat or that keep nothing (reminders, saved files, web search, web fetch, and MCP servers you marked as holding no private data). Nothing there asks for approval and destructive tools are never offered. Accepted risk: anyone in the chat can make the agent change that chat's reminders and saved files, and nothing past it. See [Agents](/docs/concepts/agents).
 - Members. A member's DM, or a WhatsApp group where everyone is you or a member of that agent, also gets the agent's own data: its MCP servers, notes, contacts and memory. Still no approvals and nothing destructive. Accepted risk: a member, or a page the agent read for them, can make the agent write to its own data (its MCP servers, notes and contacts) with no prompt, even after the turn read untrusted content. Every doubt (an unreadable group list, a Telegram group, an agent with no members) falls back to the shared chat rules above.
 - Reading other agents. Palui, and only Palui, can read other agents' chats and memory, and only in your own DM or the web chat. That content was written by other people, so it taints the turn. With the agent's "Ask before writes after reading outside content" switch on, every write after it asks you even when you set that tool to allow. No agent can read Palui's chats or your memory. See [Agents](/docs/concepts/agents#palui-reads-the-other-agents).
 - Jobs and hooks. Scheduled jobs never get `destructive` tools, and every `write` needs approval. A job that posts into a members chat follows that chat's rules instead, so its writes run without approval. Webhook summaries run with zero tools.
-- Budgets. Each turn is capped at 12 steps, 120 s and about 64 tools loaded up front (more load on demand through tool search). Daily token caps and a limit of 60 runs per hour stop runaway loops.
+- Budgets. By default a turn is capped at 12 steps, 5 minutes and about 64 tools loaded up front (more load on demand through tool search). A daily cap of 2,000,000 tokens and a limit of 60 runs per hour stop runaway loops. You can change all of them in Settings.
 
 ## Memory
 
@@ -41,24 +41,30 @@ recall auto-save stores only your messages and the final replies. It never store
 - Connector secrets are encrypted at rest with AES-256-GCM, keyed by `MASTER_KEY` from `.env`.
 - They're write-only. You can replace one, never read it back. The UI shows them masked, like `rcl_••••a91f`.
 - Logs redact API key patterns (such as `rcl_` and `sk-` keys) and bot tokens.
-- `.env` holds only two keys: `MASTER_KEY` and `APP_URL`. Keep a copy of `MASTER_KEY` in your password manager.
+- `.env` needs only two settings: `MASTER_KEY` and `APP_URL`. Keep a copy of `MASTER_KEY` in your password manager.
+- There's no key rotation. If `MASTER_KEY` changes, every connector and webhook secret stops decrypting and you have to enter them again. `docker compose exec app palui secrets-check` tells you whether the key you set still fits the database.
+- `MASTER_KEY` protects connector secrets, webhook secrets and saved attachments. Chat messages, memory and the WhatsApp session are not encrypted on the volume, so protect the disk and your backups.
 - Backups are encrypted with age before they leave the machine. See [Backups](/docs/self-hosting/backups).
 
 ## Network
 
-- The app is bound to `127.0.0.1` on the Docker host and reached through your tunnel.
+- The app is bound to `127.0.0.1` on the Docker host and reached through your tunnel or reverse proxy.
+- Don't publish port 4802 directly. Rate limits rely on your proxy to report the visitor's address.
 - Palui is one process, so there's no internal API between services to protect.
 - An SSRF guard sits in front of every fetch the agent can steer, so a page or a prompt can't make Palui read internal addresses.
 
 ## Retention
 
+Messages, runs, tool calls and events stay in the database. Nothing prunes them by age yet. Compaction only removes old messages from the model's context.
+
+Palui deletes only these by age:
+
 | Data | Kept for |
 |---|---|
-| Tool call arguments and results | 30 days |
-| Media | 14 days |
-| Events | 90 days |
-
-Messages stay in the database. Compaction only removes old messages from the model's context.
+| Photos from group talk the agent keeps as context | 24 hours |
+| Files a chat's auto-save kept | The retention you picked for that chat (30 days by default) |
+| Ended watches, proactive nudges and ticks | 30 days |
+| WhatsApp inbox chats with no activity | 30 days |
 
 Saved attachments stay until you delete them. Files a chat's auto-save kept are deleted after the retention you picked for that chat (30 days by default), unless you chose to keep them.
 

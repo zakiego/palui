@@ -1,13 +1,17 @@
 ---
 title: WhatsApp
-description: Chat with Palui from WhatsApp. It links as a device on a number, paired by phone-number code or QR, and answers only the owner.
+description: Chat with Palui from WhatsApp. It links as a device on a number, paired by phone-number code or QR.
 ---
 
-Kind: `channel`. Chat with Palui from WhatsApp. Palui links to a WhatsApp number as a linked device, the same way WhatsApp Web does, and answers DMs from your own number only.
+Kind: `channel`. Chat with Palui from WhatsApp. Palui links to a WhatsApp number as a linked device, the same way WhatsApp Web does.
 
 <Callout type="warn" title="Unofficial library">
   The WhatsApp connector uses whatsmeow, an unofficial library. Keep volume low, use one owner and never broadcast. Telegram is the reliable channel.
 </Callout>
+
+## Before you start
+
+You need two WhatsApp numbers: your own, and a second one for Palui. Palui links to the second number as a device, and you message that number from yours. Pairing your own number doesn't work, because Palui ignores messages its own number sent.
 
 ## Connect
 
@@ -16,7 +20,7 @@ Kind: `channel`. Chat with Palui from WhatsApp. Palui links to a WhatsApp number
 
 ### Enter your phone number
 
-The wizard first asks for the owner's phone number: yours, the one you'll message the bot from. Messages from that number are accepted.
+Enter your own number, the one you'll message Palui from. Palui treats messages from it as yours.
 
 </Step>
 <Step>
@@ -30,7 +34,7 @@ On the phone that holds the bot's number, open WhatsApp, go to Linked devices an
 
 ### Say hi
 
-Send a DM from your number. Palui learns your WhatsApp LID from that first message and stores it next to the number, so later messages match either form.
+Send a DM from your number. Palui learns your WhatsApp LID (the hidden id WhatsApp uses in place of a number) from that first message and stores it next to the number, so later messages match either form.
 
 </Step>
 </Steps>
@@ -41,13 +45,13 @@ The session lives in `/data/wa/<connector id>.db` on the data volume.
 
 | Field | Notes |
 |---|---|
-| Owner phone number | The only number Palui answers |
+| Owner phone number | Your number. Palui treats messages from it as the owner's. |
 
 ## How it behaves
 
 - Reads DMs and groups. In a group, the agent answers when someone @mentions it or replies to it.
 - Mentions in groups: the agent can @mention people in the group, and they get a notification. It can only mention current members who have written in the group, at most 10 per message. Anyone else is written as a plain name.
-- Shows an hourglass reaction while thinking, cleared when the reply goes out.
+- Shows an hourglass reaction while thinking, cleared when the reply goes out. Change or turn it off per chat with `/ack`.
 - Anything the bot sent itself (`fromMe`) is dropped, so it never answers its own messages.
 - Reconnects with exponential backoff.
 - If another session takes over the device, Palui pauses with that reason instead of fighting for it.
@@ -65,5 +69,5 @@ None. WhatsApp is a channel.
 - Remove: "This unlinks the WhatsApp device. You'll need to pair again." The session files are deleted.
 
 <Callout type="error" title="Back up the session carefully">
-  The session files in `/data/wa/` are enough to act as the bot's number. The [nightly backup](/docs/self-hosting/backups) encrypts them. Never copy them anywhere unencrypted.
+  The session files in `/data/wa/` are enough to act as the bot's number. The [nightly backup](/docs/self-hosting/backups) script encrypts them. If you back up by hand, encrypt the snapshot yourself. Never copy them anywhere unencrypted.
 </Callout>

@@ -42,7 +42,12 @@ Two tools, both marked untrusted:
 
 Both return the status, a few useful headers (content type, rate limits, `location` and the like), the final URL and the body as text. A response that isn't 2xx still comes back with its body, so the agent can read the API's error. Binary responses aren't shown, only their type and size.
 
-Limits: the agent sees at most about 16,000 characters of the body, Palui reads at most 1 MiB, a request body is at most 256 KiB, and a call waits 20 seconds by default and 60 seconds at most.
+| Limit | Value |
+|---|---|
+| Response body the agent sees | About 16,000 characters |
+| Response body Palui reads | 1 MiB |
+| Request body | 256 KiB |
+| Time a call waits | 20 seconds by default, 60 at most |
 
 ## Safety
 
@@ -58,7 +63,7 @@ Limits: the agent sees at most about 16,000 characters of the body, Palui reads 
 - The agent can't set framing headers, `range`, or method overrides (`x-http-method-override`, `x-http-method`, `x-method-override`), so a read can't turn into a delete on servers that honor them.
 - With `allow`, reads run on their own. A write still asks, unless the agent's tool permission for `http_request_write` is allow.
 - A flow can't use an `ask` connector for a read, since nobody is there to say yes. A flow write step with an `ask` connector asks on every run.
-- Shared chats never get these tools: they hold your keys, so they're `shared` data. To give one agent a key and not the others, set "Which agents" on the connector.
+- Shared chats never get these tools: they hold your keys, so they're `shared` data. To give one agent a key and not the others, set "Who can use it" on the connector to "Chosen agents".
 
 ## Pause and remove
 

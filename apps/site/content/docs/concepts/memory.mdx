@@ -1,6 +1,6 @@
 ---
 title: Memory
-description: Palui uses recall as long-term memory, with memory tools, optional auto-recall before a turn and auto-save at compaction.
+description: Palui uses recall as long-term memory, with memory tools, optional auto-recall before a turn and auto-save after it.
 ---
 
 Palui's long-term memory is [recall](/docs/connectors/recall), connected as a `memory` connector. Within a chat, the session (a summary plus the last 30 messages) is short-term memory. recall is what carries facts across sessions and chats.
@@ -21,7 +21,7 @@ When the Auto-recall switch is on, Palui asks recall for your profile, matched a
 
 ## Auto-save
 
-When the Auto-save switch is on, Palui saves to recall at session compaction (past about 40 messages) and when you send `/new`.
+When the Auto-save switch is on, Palui saves to recall after every turn. Compaction, `/new` and an agent switch save whatever is left.
 
 What gets saved: your own messages and the final replies.
 
@@ -34,4 +34,4 @@ Each save carries a source id built from the session and the message range, so s
 
 ## Turning it off
 
-Each switch is separate: you can keep the memory tools and turn off auto-recall, or the reverse. Pausing the recall connector removes all three from the next turn on. See [Connectors](/docs/concepts/connectors).
+Each switch is separate: you can keep the memory tools and turn off auto-recall, or the reverse. Pausing the recall connector removes all three from the next turn on. See [How connectors work](/docs/concepts/connectors).

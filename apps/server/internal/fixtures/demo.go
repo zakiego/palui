@@ -126,7 +126,7 @@ func demo(k *Kit) {
 	// A reply with the Markdown the model actually sends (bold, lists, code, a link).
 	k.Message(web, "user", "rekap minggu ini dong", now-30*MIN)
 	k.Message(web, "assistant",
-		"**Rekap minggu ini** (W46):\n\n1. *3 deal* masuk di Northwind, 1 survei dijadwalkan\n2. Pengingat `bayar listrik` besok jam 09.00\n3. Detail di https://northwind.example.com/deals?week=2026-W46\n\n- Telegram: on\n- WhatsApp: **error 440**, perlu pairing ulang\n\n```\npalui connectors on whatsapp\n```\n\nLihat [dashboard Palui](https://palui.zakiego.com/app/connectors) untuk detail.",
+		"**Rekap minggu ini** (W46):\n\n1. *3 deal* masuk di Northwind, 1 survei dijadwalkan\n2. Pengingat `bayar listrik` besok jam 09.00\n3. Detail di https://northwind.example.com/deals?week=2026-W46\n\n- Telegram: on\n- WhatsApp: **error 440**, perlu pairing ulang\n\n```\npalui connectors on whatsapp\n```\n\nLihat [dashboard Palui](https://palui.example.com/app/connectors) untuk detail.",
 		now-29*MIN)
 
 	titles := []string{"Keluarga besar 👨‍👩‍👧‍👦 Surabaya", "مجموعة العائلة", "東京出張チーム", "A", "Northwind agents: Malang, Sidoarjo, Batu, Pasuruan, Lumajang and Probolinggo", "🔥🔥🔥", "supercalifragilisticexpialidocious_channel_without_spaces_0123456789"}

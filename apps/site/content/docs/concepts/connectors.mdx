@@ -1,9 +1,9 @@
 ---
-title: Connectors
+title: How connectors work
 description: How connectors work in Palui, from kinds and states to pausing versus removing.
 ---
 
-Everything optional is a connector, and every connector shares one manifest shape, one lifecycle and one UI. You manage them on the Connectors page in the dashboard or with the `/connectors` chat command.
+Everything optional is a connector. Each one is defined by a manifest (the connector's definition in the code) of the same shape, and all of them share one lifecycle and one UI. You manage them on the Connectors page in the dashboard or with the `/connectors` chat command.
 
 ## Connector kinds
 
@@ -12,10 +12,10 @@ Everything optional is a connector, and every connector shares one manifest shap
 | `channel` | Where you talk to Palui | Telegram, WhatsApp, web chat |
 | `model` | Where the language model comes from | CLIProxyAPI, Model gateway |
 | `memory` | Long-term memory | recall |
-| `tools` | External tools the agent can call | MCP servers |
-| `skill` | Built-in features | Reminders, Jobs, Voice-in, Web fetch, Inbound webhooks, Google Calendar |
+| `tools` | External tools the agent can call | MCP servers, Google Calendar |
+| `skill` | Built-in features | Reminders, Jobs, Voice-in, Web fetch, Inbound webhooks |
 
-See the [connector list](/docs/connectors) for every v1 connector.
+See [All connectors](/docs/connectors) for every connector that ships with Palui.
 
 ## States
 
@@ -31,41 +31,46 @@ See the [connector list](/docs/connectors) for every v1 connector.
 | paused | Stopped on purpose. Credentials are kept. |
 | error | It failed. The status detail says why (for example `unlinked` for WhatsApp). |
 
+<Screenshot name="app-connectors-desktop" alt="The Connectors page: cards grouped into channels, models and memory, showing the On, Error, Paused and Connecting states, each with an on and off switch and an Open button" />
+
 ## Pause versus remove
 
-Pause is the Switch on the card. It's instant, reversible and never asks for confirmation. A toast offers Undo. Resume goes back through connecting to on, with no re-pairing or re-entering keys.
+Pause is the switch on the card. It's instant, reversible and never asks for confirmation. A toast offers Undo. Resume goes back through connecting to on, with no re-pairing or re-entering keys.
 
 Remove sits in the danger area of the connector page. It always asks first, and the dialog names what you lose ("This unlinks the WhatsApp device. You'll need to pair again."). It deletes the credentials and returns the connector to not set up.
 
-## Edge cases
+## What happens when you pause or remove
 
 | Situation | Rule |
 |---|---|
 | Pausing mid-turn | Applies from the next turn. Tool calls already running finish. |
-| Pausing the Reminders skill | Hides its tools only. Reminders already set still fire. The card says so. |
-| The only model connector is paused | The router replies with fixed text: "Model lagi off. Nyalakan: `/connectors on cliproxy`" (the model is off, turn it on with this command). Plain reminders and commands keep working. |
+| Pausing the Reminders skill | Hides its tools only. Reminders already set still fire. The Reminders card on the Connectors page says so. |
+| The only model connector is paused | The router replies with fixed text: "Model lagi off. Nyalakan: `/connectors on cliproxy`" (the model is off, turn it on with this command). The text names `cliproxy` whichever model connector you use. Plain reminders and commands keep working. |
 | Channel paused with outbox rows waiting | Rows wait without using up attempts. They send on resume. |
 | Channel removed with rows waiting | Rows go to the fallback channel if one is on. Otherwise they're cancelled, with an event logged. |
 | `/connectors off telegram` sent from Telegram | Allowed only when another channel or the dashboard is reachable. The reply says how to undo it. Otherwise it's refused. |
 | recall auto-recall times out | The turn goes on without memory. The card shows the skip rate ("skipped 4 of last 20"). |
 | Connector throws repeatedly | `error` state, restarts with backoff (5 s, 30 s, 2 min, 10 min cap). After 5 min in `error`, you get a message on another channel. |
 
-## The supervisor
+## How Palui keeps connectors running
 
-The runtime's connector supervisor compares what you asked for (the stored connector rows) with what's actually running. It reconciles every 30 s, and right away when the dashboard pokes it. Each connector runs isolated, so one that throws never takes the process down. Every status change is written as an event, so the dashboard, `/health` and chat all show the same state.
+The server's connector supervisor compares what you asked for (the stored connector rows) with what's actually running. It reconciles every 30 s, and right away when the dashboard pokes it. Each connector runs isolated, so one that throws never takes the process down. Every status change is written as an event, so the dashboard, `/health` and chat all show the same state.
 
-## Three ways to flip a connector
+## Turn a connector on or off
 
-1. Dashboard: the card Switch pauses and resumes. The connector page connects, configures, tests and removes.
-2. Chat, owner only: `/connectors` lists every connector with its state, and `/connectors off <id>` or `/connectors on <id>` flips one. Connect and remove stay in the dashboard. See [Chat commands](/docs/chat-commands).
+1. Dashboard: the card switch pauses and resumes. The connector page connects, configures, tests and removes.
+2. Chat, owner only: `/connectors` lists every connector with its state, and `/connectors off <id>` or `/connectors on <id>` flips one. Connect and remove are in the dashboard, or `palui connectors connect` from the CLI. See [Chat commands](/docs/chat-commands).
 3. CLI on the Docker host:
 
 ```bash
 docker compose exec app palui connectors list
 docker compose exec app palui connectors on <id>
 docker compose exec app palui connectors off <id>
+docker compose exec -T app palui connectors connect <type> --secret-stdin <field> < secret.txt
 ```
+
+See [CLI](/docs/cli) for every command.
 
 ## Secrets
 
-Connector secrets (API keys, bot tokens) are entered in the dashboard only. They're encrypted at rest with your `MASTER_KEY` and are write-only: you can replace one, but never read it back. The UI shows them masked, like `rcl_••••a91f`. Logs redact known key and bot-token patterns. See [Security](/docs/security).
+Connector secrets (API keys, bot tokens) are entered in the dashboard, or over stdin with the CLI. They're encrypted at rest with your `MASTER_KEY` and are write-only: you can replace one, but never read it back. The UI shows them masked, like `rcl_••••a91f`. Logs redact known key and bot-token patterns. See [Security](/docs/security).

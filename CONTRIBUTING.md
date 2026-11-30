@@ -21,6 +21,27 @@ DATA_DIR=/tmp/palui-demo go run ./cmd/palui dev seed demo
 DATA_DIR=/tmp/palui-demo go run ./cmd/palui dev serve --host 127.0.0.1 --port 3000
 ```
 
+`dev serve` swaps in stand-in connectors, so nothing reaches the network. Then, in another terminal:
+
+1. Run `pnpm dev` from the repo root for the dashboard on port 4890.
+2. Run `DATA_DIR=/tmp/palui-demo go run ./cmd/palui owner invite` from `apps/server`. It prints a single-use link that expires after 15 minutes.
+3. Open the link on port 4890 (`http://localhost:4890/app/invite/...`), press Continue, then "Skip for now" on the passkey step.
+4. Pick a dataset from the toggle at the bottom of the page: Demo data, Worst case, Empty, One or 1,000 rows. Pick it again after you sign in, because the invite removes the fixture's passkeys.
+5. Check a UI change against Worst case at 390 px and 768 px wide before you call it done.
+
+The toggle only shows on a database a fixture filled, and never in a production build.
+
+`PALUI_PROD_TOKEN_HASHES` is a guard for running a dev server next to production: set it to the SHA-256 hashes of your production Telegram bot tokens, and a dev server refuses a bot whose token matches.
+
+## Docs
+
+The docs site is `apps/site`, and its pages live in `apps/site/content/docs`.
+
+- `pnpm --filter @palui/site dev` serves the site on port 4892.
+- A new page goes in its folder's `meta.json`, or it won't show in the sidebar.
+- `bash scripts/check-style.sh` checks the writing rules.
+- `bash scripts/docs-screenshots.sh` remakes the dashboard screenshots in `apps/site/public/docs/screenshots` from a throwaway instance on seed data. Pages show them with `<Screenshot name="..." alt="..." />`.
+
 ## Before you open a PR
 
 ```bash
@@ -37,6 +58,7 @@ CI runs the same checks. The command runs the TypeScript workspace and then the 
 - Golden files in `apps/server/testdata` are frozen. A deliberate behavior change updates the golden in the same commit.
 - Use English for code, comments and docs. Copy the bot sends to the owner is casual Indonesian.
 - Don't put real names, phone numbers, emails or tokens in tests, fixtures or docs. Use placeholders that are plainly made up.
+- A PR that changes something visible shows a before and after pair in its body.
 
 `AGENTS.md` has the full set of conventions.
 

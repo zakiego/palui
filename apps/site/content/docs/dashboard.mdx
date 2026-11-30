@@ -1,0 +1,41 @@
+---
+title: Dashboard tour
+description: What each of the 14 pages in the Palui dashboard sidebar is for, and which docs page covers it.
+---
+
+The dashboard lives at `/app` on your `APP_URL`. The sidebar has two groups: Agent for what Palui does, System for how it runs.
+
+<Screenshot name="app-home-desktop" alt="The Home page: the sidebar with all 14 pages, items that need attention, today's tokens, the next reminders and the connector tree" />
+
+| Page | What it's for | Read |
+|---|---|---|
+| Home | What needs attention, today's tokens, the next reminders and every connector at a glance. A new install shows the first-run checklist here. | [Getting started](/docs/getting-started) |
+| Chats | Every chat on every channel, with its transcript, its agent and the web chat. | [Chats and sessions](/docs/concepts/chats-and-sessions) |
+| Agents | The agents that answer chats: persona, tools, models, members and memory. | [Agents](/docs/concepts/agents) |
+| Reminders | Upcoming, recurring and done reminders. Add one here or ask in chat. | [Reminders](/docs/concepts/reminders) |
+| Watches | Things an agent is watching for, and the ones that ended. | [Watches](/docs/connectors/watches) |
+| Outbound | Contacts, scheduled messages and the log of messages sent to other people, plus the kill switch. | [Messages to contacts](/docs/connectors/messages-to-contacts) |
+| Jobs | Scheduled agent jobs like the daily briefing, with the next run and Run now. | [Jobs](/docs/concepts/jobs) |
+| Flows | Automations built from chat: their steps, versions and recent runs. | [Flows](/docs/connectors/flows) |
+| Notes | Standing instructions per agent, and your preferences. | [Instructions & preferences](/docs/connectors/notes) |
+| Commands | Your own slash commands: a saved prompt you send often. | [Your own commands](/docs/chat-commands#your-own-commands) |
+| Attachments | Files Palui keeps for you, and their share links. | [Attachments](/docs/connectors/attachments) |
+| Connectors | Add, test, pause and remove channels, models, memory and tools. | [How connectors work](/docs/concepts/connectors) |
+| Activity | Events, runs and token usage. The first place to look when Palui doesn't answer. | [Troubleshooting](/docs/troubleshooting#palui-doesnt-answer) |
+| Settings | How Palui talks, model roles, budgets, passkeys, MCP access and inbound hooks. | [Settings tabs](#settings-tabs) |
+
+Search (⌘K) in the header jumps to any page.
+
+## Theme
+
+The account menu at the bottom of the sidebar has a Theme switch: System, Light or Dark. System follows your device.
+
+## Settings tabs
+
+| Tab | What's on it |
+|---|---|
+| General | How Palui talks: bot language, dashboard language, time zone and the fallback channel for reminders. |
+| Models | The global model roles (default, fast, vision) and their fallbacks. Every agent uses these unless it sets its own. |
+| Limits | Budgets per turn and per day. At a cap, turns pause and Palui tells you. Reminders still fire. |
+| Security | Passkeys, [MCP access](/docs/mcp-access) and backups. |
+| Hooks | [Inbound hooks](/docs/connectors/webhooks): other apps post here, and Palui posts it to a chat. |

@@ -3,7 +3,7 @@ title: MCP servers
 description: Add any Streamable HTTP MCP server as a tool source, with a class and a switch per tool and a trust flag per server.
 ---
 
-Kind: `tools`. Each MCP server you add is its own connector, so you can pause one server without touching the others. Palui supports Streamable HTTP servers. stdio servers are planned, not in v1 (they need binaries in the container and a sandbox). To run commands on the Docker host, use the [host bridge](/docs/self-hosting/host-commands).
+Kind: `tools`. Each MCP server you add is its own connector, so you can pause one server without touching the others. Palui supports Streamable HTTP servers. stdio servers aren't supported yet (they need binaries in the container and a sandbox). To run commands on the Docker host, use the [host bridge](/docs/self-hosting/host-commands).
 
 ## Connect
 
@@ -20,7 +20,7 @@ Kind: `tools`. Each MCP server you add is its own connector, so you can pause on
 | URL | The Streamable HTTP endpoint |
 | Auth | None, bearer, or custom header. The token or header value is a secret: write-only, shown masked. |
 | Trust | `own` or `external`. Results from `external` servers [taint the turn](/docs/concepts/taint-rule). |
-| Tools | One row per tool, with a Switch and a class |
+| Tools | One row per tool, with a switch and a class |
 
 Palui can also add a public, no-auth server from chat after you approve. See [Remote MCP setup](/docs/connectors/remote-mcp). A server added that way only ever talks to public addresses.
 
@@ -28,7 +28,7 @@ Palui can also add a public, no-auth server from chat after you approve. See [Re
 
 Whatever the server exposes. The tool table on the connector page has:
 
-- A Switch per tool. A tool that's off is never offered to the model.
+- A switch per tool. A tool that's off is never offered to the model.
 - A class per tool: `read`, `write` or `destructive`. The server's `readOnlyHint` and `destructiveHint` prefill it. An unknown tool defaults to `destructive`.
 - Search, for servers with long tool lists.
 - "Enable all read tools", to turn on every `read` tool in one go.
@@ -39,11 +39,13 @@ Each server gets an instance id like `mcp-<slug>`, and its tools reach the model
   A turn loads about 64 tools up front. With more servers on, Palui loads the rest when it needs them: it searches by keyword with `palui__search_tools`, then calls what it found, and those tools stay loaded for the rest of the conversation. That costs one extra step the first time, so turning off tools you don't use still helps.
 </Callout>
 
-## Global or one agent
+<Screenshot name="app-mcp-tools-desktop" alt="An MCP connector's page: each tool with its class and a switch" />
 
-An MCP server is global by default: every agent gets its tools. It can also belong to one agent, and then only that agent gets them. Open the connector and pick "One agent" under "Who can use it". From an agent's Tools tab you can switch a server between global and that agent, or press "Add MCP" to add one that agent owns.
+## Global or chosen agents
 
-A server never has two owners. When two agents need the same server with different logins, add it twice, give each copy its own token, and give each copy to its agent. Each copy has its own id, so their tools never mix.
+An MCP server is global by default: every agent gets its tools. It can also belong to chosen agents, and then only they get its tools. Open the connector and pick "Chosen agents" under "Who can use it". From an agent's Tools tab you can switch a server between global and that agent, or press "Add MCP" to add one that agent owns.
+
+When two agents need the same server with different logins, add it twice (or use **Duplicate**), give each copy its own token and its own agent. Each copy has its own id, so their tools never mix.
 
 Other agents don't get an owned server's tools, don't see it in their list of what they can do, and can't call it from a flow. A flow source still reads any server, since you set those up yourself. Delete an agent and the servers it owned pause and serve nobody until you make them global or give them to another agent.
 

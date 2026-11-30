@@ -7,13 +7,15 @@ A job is a prompt that runs on a schedule, like "every day at 07:00, brief me". 
 
 | Field | Meaning |
 |---|---|
-| Schedule | An RRULE, the same grammar reminders use |
-| Zone | An IANA time zone (default `UTC` until you pick one in Settings) |
+| Name | Shown on the Jobs page |
+| Schedule | A repeat rule (RRULE), the same grammar reminders use |
+| Zone | An IANA time zone name like `Asia/Makassar` (default `UTC` until you pick one in Settings) |
 | Prompt | What the agent should do |
 | Target chat | Where the result is sent |
-| Tool scope | Which connectors' tools the job may use |
 | Model role | Which model role runs it (see [CLIProxyAPI](/docs/connectors/cliproxy#roles)) |
-| Daily token cap | A per-job cap on tokens per day |
+| Daily token cap | A per-job cap on tokens per day, on top of the global caps |
+
+<Screenshot name="app-jobs-desktop" alt="The Jobs page: the Daily briefing job with its schedule, next run and last result, a paused heartbeat job, and the Run now, on and off, and edit controls" />
 
 ## How a job runs
 
@@ -33,7 +35,18 @@ Jobs count toward the global caps (a daily token cap and at most 60 runs per hou
 
 ## Presets
 
-- Daily briefing: reads today's reminders, your recall profile, tasks from MCP servers you connect, and the weather through web fetch. Google Calendar events are included when that connector is on.
-- Heartbeat: runs every 30 minutes from 08:00 to 22:00, reads reminders and MCP inboxes, and answers `NOTHING` when nothing matters. When it answers `NOTHING`, the runtime sends nothing.
+### Daily briefing
 
-See the [Jobs connector](/docs/connectors/jobs) for setup.
+The daily briefing is a job that runs every morning, for example at 07:00. It reads:
+
+- Your reminders for today.
+- Your recall profile.
+- Tasks and pipelines from MCP servers you connect.
+- The weather, through [web fetch](/docs/connectors/web-fetch).
+- Today's events, if the [Google Calendar](/docs/connectors/google-calendar) connector is on.
+
+### Heartbeat
+
+The heartbeat is a job that runs every 30 minutes from 08:00 to 22:00. It reads your reminders and MCP inboxes and decides whether anything needs your attention. Its prompt tells it to answer `NOTHING` when nothing matters, and when it does, the server sends nothing. You only hear from it when something's worth hearing.
+
+See the [Jobs connector](/docs/connectors/jobs) for its tool and pause behavior.

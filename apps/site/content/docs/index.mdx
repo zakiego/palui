@@ -7,25 +7,36 @@ description: Palui Agent is a self-hosted personal AI assistant for one owner, r
   Palui is still early. Things may change between releases, so keep a backup of anything you care about.
 </Callout>
 
-Palui Agent is a personal AI assistant you run on your own server. It has one owner. You talk to it from WhatsApp, Telegram or the web chat in its dashboard, in Indonesian or English. It remembers things through recall, reminds you on time, runs scheduled jobs, and reaches your tools through MCP.
+Palui Agent is a personal AI assistant you run on your own server. It answers one person, the owner, and that's you. You talk to it from WhatsApp, Telegram or the web chat in its dashboard, in Indonesian or English. It sets reminders, runs scheduled jobs, keeps long-term memory through [recall](/docs/connectors/recall) (a separate open-source memory service), and uses your other tools through [MCP](/docs/connectors/mcp) servers (a standard way to plug tools into an AI model).
 
-Channels, models, memory, tools and skills are all connectors. You add and manage them on the Connectors page in the dashboard.
+Channels, models, memory and tools are all connectors: things you add, pause and remove on the Connectors page in the dashboard. Before Palui does anything risky with a tool, it asks you first. That's an [approval](/docs/concepts/approvals).
 
-<Callout type="info" title="Self-hosted, one owner">
-  It's a personal agent you run yourself. Anyone other than the owner who messages the bot gets no reply, unless you give that chat an [agent](/docs/concepts/agents).
-</Callout>
+Palui's own messages (errors, confirmations, reminders) are casual Indonesian by default. It answers in English when you write English, and Settings has a bot language option.
+
+Anyone else who messages the bot gets no reply, unless you give that chat an [agent](/docs/concepts/agents).
+
+<Screenshot name="app-chats-desktop" alt="The Chats page: the chat list on the left, and a web chat with a reply and a pending approval on the right" />
 
 <ArchitectureDiagram>
   Messages arrive from three channels: WhatsApp, Telegram and the dashboard web chat. They flow into the one Palui container, which holds the router, agent turns, the scheduler, the outbox and the connector supervisor, and also serves the dashboard, the API, authentication, the /health endpoint and database migrations. It keeps one SQLite database and the WhatsApp session on a single volume. Model providers, the recall memory service and MCP servers sit outside the container and are reached over the network.
 </ArchitectureDiagram>
 
+## What you need
+
+- A machine with Docker and Docker Compose.
+- A host name with HTTPS for a server install, or `http://localhost:4802` to try it on your own computer.
+- A model provider with an API key.
+- A Telegram bot or a WhatsApp number to chat from. The web chat needs neither.
+
 ## Where to go next
 
 <Cards>
   <Card title="Getting started" href="/docs/getting-started" description="Install with Docker Compose, create the owner, connect a model and a channel." />
-  <Card title="Connector lifecycle" href="/docs/concepts/connectors" description="How connectors work: kinds, states, pause versus remove." />
-  <Card title="Connectors" href="/docs/connectors" description="One page per connector: what it does, how to connect it, its tools." />
+  <Card title="How connectors work" href="/docs/concepts/connectors" description="How connectors work: kinds, states, pause versus remove." />
+  <Card title="All connectors" href="/docs/connectors" description="One page per connector: what it does, how to connect it, its tools." />
   <Card title="Chat commands" href="/docs/chat-commands" description="/help, /status, /model, /btw, /report and the rest, plus the approval replies." />
   <Card title="Self-hosting" href="/docs/self-hosting" description="Compose, volumes, backups, upgrades and the tunnel." />
-  <Card title="Security" href="/docs/security" description="Owner identity, approvals, the taint rule and how secrets are stored." />
+  <Card title="Agents" href="/docs/concepts/agents" description="Give a group or another person's chat its own persona, tools and memory." />
+  <Card title="Backups and restore" href="/docs/self-hosting/backups" description="Back up the database and keep MASTER_KEY with it." />
+  <Card title="Security model" href="/docs/security" description="Owner identity, approvals, the taint rule and how secrets are stored." />
 </Cards>

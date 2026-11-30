@@ -9,10 +9,10 @@ Kind: `skill`. Built in. A flow is a small automation: one or more triggers, and
 
 Nothing to set up. Flows is a built-in skill and is created on first boot. Ask in chat:
 
-- "tiap pagi jam 6 kirim jadwal sholat, cuaca sama pengingat hari ini"
-- "kalau PR di palui di-merge, tunggu 5 menit, cek CI-nya, terus kabari aku"
-- "tiap jam 9 cek tagihan yang jatuh tempo 3 hari lagi, tanya aku udah bayar belum, jangan nanya dua kali buat tagihan yang sama"
-- "kenapa flow briefing tadi pagi nggak jalan?"
+- "tiap pagi jam 6 kirim jadwal sholat, cuaca sama pengingat hari ini" (every morning at 6, send prayer times, the weather and today's reminders)
+- "kalau PR di palui di-merge, tunggu 5 menit, cek CI-nya, terus kabari aku" (when a PR in palui is merged, wait 5 minutes, check its CI, then tell me)
+- "tiap jam 9 cek tagihan yang jatuh tempo 3 hari lagi, tanya aku udah bayar belum, jangan nanya dua kali buat tagihan yang sama" (every day at 9, check bills due in 3 days, ask me whether I've paid, and don't ask twice about the same bill)
+- "kenapa flow briefing tadi pagi nggak jalan?" (why didn't the briefing flow run this morning?)
 
 Palui finds the tools it needs, checks the draft, runs it once with your real data but without sending anything, and shows you the triggers, the next times and anything it would change before it saves.
 
@@ -36,7 +36,7 @@ Each trigger fires at most once per key (the occurrence, the webhook delivery id
 | `tool` | Calls a tool server-side with your flow's chat in context. Read tools retry twice. |
 | `if` | Picks a branch from a condition like `daysUntil(item.due) < 3`. The run log keeps the values it compared. |
 | `set` | Sets a run variable, or a flow variable that persists across runs (16 KB at most). |
-| `message` | Sends a message to the flow's chat, to another chat you allowed, or to a saved contact with `contact`. A message to a contact gets the signature from the Outbound page unless the step sets `signature: false`. |
+| `message` | Sends a message to the flow's chat, to another chat you allowed, or to a saved [contact](/docs/connectors/messages-to-contacts) with `contact`. A message to a contact gets the signature from the Outbound page unless the step sets `signature: false`. |
 | `checkin` | Asks with answer buttons, re-asks until a closing answer or the deadline, and branches on the answer. |
 | `wait` | Sleeps for some minutes or until a time, up to 7 days. Survives restarts. |
 | `prompt` | Runs one model turn on data you pass in, for the parts that need wording. Fetched text goes in a separate data block the model is told never to follow. |
@@ -84,9 +84,20 @@ These are only offered in your own DMs and the web chat, never in a group or som
 
 The Flows page lists every flow with its triggers, next time and last run. A flow's page shows its steps with their branches, what it may change, its versions and recent runs, and each run opens its step log on the run page. Flows are built and changed from chat; the dashboard only shows them.
 
+<Screenshot name="app-flow-desktop" alt="A flow's page: its triggers with the next scheduled run, the Steps, Runs and Versions tabs, and the steps drawn as a chain from the schedule to each tool call" />
+
 ## Limits
 
-30 runs per flow per hour, 120 flow runs per hour in total, 10 messages per run (re-asks and missed notes don't count), 100 step executions per run, 50k tokens per flow per day for prompt steps (up to 500k), runs live at most 8 days, step inputs and outputs are kept 30 days and runs 180 days.
+| Limit | Value |
+|---|---|
+| Runs per flow per hour | 30 |
+| Flow runs per hour, all flows together | 120 |
+| Messages per run (re-asks and missed notes don't count) | 10 |
+| Step executions per run | 100 |
+| Tokens per flow per day for prompt steps | 50k by default, up to 500k |
+| Longest run | 8 days |
+| Step inputs and outputs kept | 30 days |
+| Runs kept | 180 days |
 
 ## Pause and remove
 

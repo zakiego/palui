@@ -3,21 +3,24 @@ title: Inbound webhooks
 description: Turn signed HTTP posts from other services into messages in a chat, either forwarded as is or summarized with zero tools.
 ---
 
-Kind: `skill`. Inbound webhooks let another service (a CI pipeline, a monitor, a form) send Palui an event over HTTP. Each hook has its own URL slug, its own secret and a chat it posts into. The payload becomes a message in that chat.
+Kind: `skill`. Inbound webhooks let another service (a CI pipeline, a monitor, a form) send Palui an event over HTTP. Each hook has its own URL slug, its own secret and a chat it posts into. The payload becomes a message in that chat. The dashboard calls the connector "Webhooks" on the Connectors page, and the hooks themselves "Inbound hooks" in Settings.
 
 ## Connect
 
-1. On the Connectors page, add Inbound webhooks and create a hook.
-2. Give it a name and a slug. Its URL is `https://<your-domain>/api/hooks/<slug>`.
-3. Pick a mode (forward or summarize) and the chat it posts into.
-4. Palui generates the hook's secret and shows it once. Copy it into the sending service right away: after that it's write-only, like every other secret, and can only be rotated.
+The connector is built in, so there's nothing to add on the Connectors page.
+
+1. Open Settings, then the Hooks tab, and press **New hook**.
+2. Give it a name, pick the chat it posts to and a mode (forward or summarize).
+3. Palui makes the URL (`https://<your-domain>/api/hooks/<slug>`, with a random slug) and the secret, and shows the secret once. Copy both into the sending service. After that the secret is write-only.
+
+<Screenshot name="app-settings-hooks-desktop" alt="Settings, Hooks tab: one inbound hook with its mode, chat and last event" />
 
 ## Settings
 
 | Field | Notes |
 |---|---|
 | Name | Shown in the chat and on the Activity page |
-| Slug | The last part of the URL |
+| Slug | Random, the last part of the URL. Use **Copy URL**. |
 | Secret | Used to sign requests. Write-only, shown masked. |
 | Mode | `forward` or `summarize` |
 | Chat | Where the event shows up |

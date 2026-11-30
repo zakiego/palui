@@ -3,17 +3,17 @@ title: Calendar feed
 description: Read any calendar from its secret iCal link, with no OAuth app to set up.
 ---
 
-Kind: `tools`. A calendar feed reads a calendar from its iCalendar link (RFC 5545), the format every calendar service can publish. It works with Google Calendar, iCloud, Outlook, Fastmail, Nextcloud and anything else that gives you an `.ics` address. It's read only, and you can add as many as you like: one per calendar.
+Kind: `tools`. A calendar feed reads a calendar from its iCalendar link (RFC 5545), the format every calendar service can publish. It works with Google Calendar, iCloud, Outlook, Fastmail, Nextcloud and anything else that gives you an `.ics` address. It's read-only, and you can add as many as you like: one per calendar.
 
 It's the easiest way to give [Proactive](/docs/connectors/proactive) a calendar: mention `@<connector id>__get_events` in the prompt.
 
 ## Connect
 
 1. Copy the calendar's private iCal address:
-   - **Google Calendar**: Settings, pick the calendar, then **Secret address in iCal format**.
-   - **iCloud**: share the calendar as a public calendar and copy the `webcal://` link.
-   - **Outlook**: Settings, Calendar, Shared calendars, **Publish a calendar**, then the ICS link.
-   - **Fastmail, Nextcloud**: the calendar's subscription link.
+   - Google Calendar: Settings, pick the calendar, then **Secret address in iCal format**.
+   - iCloud: share the calendar as a public calendar and copy the `webcal://` link.
+   - Outlook: Settings, Calendar, Shared calendars, **Publish a calendar**, then the ICS link.
+   - Fastmail, Nextcloud: the calendar's subscription link.
 2. On the Connectors page, add **Calendar feed** and paste the address.
 3. Optionally add your email addresses, separated by commas, so invites you declined show as declined.
 4. Press Test. It reads the next 7 days and says how many events it found.

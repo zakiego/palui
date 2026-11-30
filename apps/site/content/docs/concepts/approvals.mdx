@@ -13,12 +13,14 @@ In your own chats the answer depends only on the agent's settings and the tool's
 
 ## Why it asked
 
-Every prompt says why it asked and links to the agent's Tools tab, where you change it. The dashboard's approval card shows the same reason. The model is told too, so when you ask "kenapa harus nanya?", it can answer with the real reason instead of guessing. The reasons:
+<Screenshot name="app-chats-desktop" alt="The Chats page: a web chat where Palui waits on an approval for a destructive tool, with the reason it asked and the approve and deny buttons" />
+
+Every prompt says why it asked and links to the agent's Tools tab, where you change it. The dashboard's approval card shows the same reason. The model is told too, so when you ask "kenapa harus nanya?" (why did you have to ask?), it can answer with the real reason instead of guessing. The reasons:
 
 | Reason | What to change |
 |---|---|
 | The tool is set to ask | Its entry on the Tools tab |
-| The tool's own setting asks (a message to a contact, an HTTP API set to ask) | That connector's setting |
+| The tool's own setting asks (a [message to a contact](/docs/connectors/messages-to-contacts), an HTTP API set to ask) | That connector's setting |
 | A destructive tool | Set it to allow on the Tools tab |
 | It ran on its own (a job, flow, watch or hook) | Nothing: every write asks there |
 | The chat read outside content, other people's chats, or a saved file would leave after that | The agent's "Ask before writes after reading outside content" switch |
@@ -38,13 +40,7 @@ Because the pending approval lives in the database, it survives a restart or a d
 
 ## Answering
 
-| Where | Approve | Deny |
-|---|---|---|
-| Telegram | The approve button | The deny button |
-| WhatsApp | Reply `ya` (yes) | Reply `batal` (cancel) |
-| Dashboard | Approve on the Chats page | Deny on the Chats page |
-
-The answer is matched by the router before the model sees anything. A "ya" that answers an approval isn't sent to the model as a message.
+Answer with the buttons on Telegram or the Chats page, or reply `ya` (yes) or `batal` (cancel) on WhatsApp. The router matches the answer before the model sees anything. See [Approval answers](/docs/chat-commands#approval-answers).
 
 ## Expiry
 
@@ -52,10 +48,10 @@ A pending approval expires after 10 minutes. The turn then resumes with a denial
 
 ## Asking again
 
-If you ask for the same thing again before answering, Palui drops the older request and only the newest prompt counts. The same happens when the call no longer needs approval and just runs, for example after you changed the tool's class in the dashboard. A dropped request doesn't expire later and doesn't send a follow-up. Pressing its old button answers "Itu udah dijawab atau udah kedaluwarsa."
+If you ask for the same thing again before answering, Palui drops the older request and only the newest prompt counts. The same happens when the call no longer needs approval and just runs, for example after you changed the tool's class in the dashboard. A dropped request doesn't expire later and doesn't send a follow-up. Pressing its old button answers "Itu udah dijawab atau udah kedaluwarsa." (That was already answered or has expired.)
 
 "The same thing" means the same tool with the same arguments. A request for something else stays pending.
 
 ## Why not just a confirmation in the prompt
 
-Telling the model "ask before deleting" is a label in the prompt, and a prompt injection can talk the model out of it. Approvals are enforced by the runtime: the tool call physically doesn't run until you answer.
+Telling the model "ask before deleting" is a label in the prompt, and a prompt injection can talk the model out of it. Approvals are enforced by the server: the tool call physically doesn't run until you answer.

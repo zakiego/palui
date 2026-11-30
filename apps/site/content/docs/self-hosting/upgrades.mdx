@@ -17,7 +17,9 @@ To pin a release instead, check out its tag in place of `git pull`, for example 
 
 `scripts/pre-deploy.sh` snapshots the database to `/data/backups/pre-deploy-<UTC>.db.gz` and keeps the newest 3. `--wait` makes Compose wait until the service is healthy, so the command fails if the new version doesn't come up.
 
-The server runs database migrations on start. On a schema it doesn't know (a newer version migrated it) it keeps the runtime off and `/health` fails.
+`scripts/pre-deploy.sh` needs bash and Docker. With Node on the host it also stamps the commit into the image. Without Node it prints a warning and carries on. On Linux the launchd backup step is skipped.
+
+The server runs database migrations on start. On a schema it doesn't know (a newer version migrated it) it keeps the runtime off and `/health` answers 503 with `db_newer_than_app`.
 
 ## Nothing is lost during a deploy
 
@@ -42,7 +44,7 @@ docker compose up -d --build --wait
 
 A release whose changelog entry says it adds a migration can't be rolled back without the snapshot below.
 
-If the new version had already migrated the database, the old code finds a schema newer than itself. `/health` fails on purpose in that case, so a bad rollback shows as failed instead of half-working. To fix it, restore the pre-deploy snapshot taken just before the upgrade (see [Restore](/docs/self-hosting/backups#restore)), then start the old version again.
+If the new version had already migrated the database, the old code finds a schema newer than itself. `/health` answers 503 with `db_newer_than_app` on purpose in that case, so a bad rollback shows as failed instead of half-working. To fix it, restore the pre-deploy snapshot taken just before the upgrade (see [Restore](/docs/self-hosting/backups#restore)), then start the old version again.
 
 <Callout type="info" title="Check the log">
   When a deploy fails, read `docker compose logs app`. A server that finds an unknown schema says so there.

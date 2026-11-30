@@ -134,12 +134,12 @@ export function ApprovalDiagram({ children }: Props) {
 export function EdgeRoutingDiagram({ children }: Props) {
   return (
     <Diagram description={children}>
-      <Node icon={Globe} title="Request" detail="palui.zakiego.com/*" />
+      <Node icon={Globe} title="Request" detail="palui.example.com/*" />
       <Arrow />
       <Node icon={RouteIcon} title="Cloudflare Worker" detail="apps/edge" />
       <Fork labels={[mono("/app /api /health"), "everything else"]}>
         <Node stack icon={Cable} title="Your tunnel" />
-        <Node stack icon={PanelsTopLeft} title="Cloudflare Pages" detail="this site" />
+        <Node stack icon={PanelsTopLeft} title="Cloudflare Pages" detail="your static site" />
       </Fork>
       <div className="flex flex-col @2xl:w-[calc((100%-0.75rem)/2)]">
         <Arrow />

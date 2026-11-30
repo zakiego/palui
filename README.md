@@ -7,7 +7,10 @@ A self-hosted personal AI assistant you talk to from WhatsApp, Telegram or a web
 > [!NOTE]
 > Palui is experimental and still early. Things may change between releases, so keep a backup of anything you care about.
 
-![The Palui dashboard showing chats across WhatsApp, Telegram and the web, with a pending approval for a destructive tool](docs/screenshots/app-chats-desktop.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/site/public/docs/screenshots/app-chats-desktop-dark.png">
+  <img src="apps/site/public/docs/screenshots/app-chats-desktop-light.png" width="1280" alt="The Palui dashboard: the chat list on the left, and a web chat with a reply and a pending approval for a destructive tool on the right">
+</picture>
 
 Palui is built for one owner on one server. It answers you in Indonesian or English, reminds you on time, runs scheduled jobs, remembers things through a memory service, and reaches your other tools over MCP. Anyone else who messages the bot gets no reply unless you give that chat its own agent.
 
@@ -18,8 +21,9 @@ The name comes from Si Palui, a folk comic character from South Kalimantan.
 - Chat on WhatsApp (linked device), Telegram (bot) and the dashboard's web chat, with voice notes transcribed.
 - Reminders and scheduled agent jobs that survive restarts and deploys. Delivery is at least once and nothing is deleted before the channel confirms it.
 - Flows: multi-step automations Palui builds from chat, started by a schedule, a chat command, a webhook or a changed value, with every run logged step by step.
+- Agents: give a group or another person's chat its own persona, tools and memory, with watches that report back once something happens and proactive messages on a timer.
 - Any Streamable HTTP MCP server as a tool source, with per-tool on/off. Palui is also an MCP server itself, with personal tokens and OAuth.
-- Model providers with a configurable base URL (Anthropic Messages and OpenAI-compatible), swappable from the dashboard.
+- Model providers with a configurable base URL that speak the Anthropic Messages API (`/v1/messages`), swappable from the dashboard.
 - Built-in connectors for notes, contacts and outbound messages, web fetch and search, file attachments, Google Calendar, an HTTP API caller, a network printer, and inbound webhooks.
 - Safety rails enforced by the runtime, not the prompt. Every tool is classed `read`, `write` or `destructive` (unclassified means destructive). Destructive tools always ask you first. After a turn reads untrusted content, writes need approval too.
 - Secrets encrypted at rest with AES-256-GCM, and shown masked in the dashboard.
@@ -45,7 +49,7 @@ The production image is the `palui` binary on a distroless base, about 37 MB wit
 
 ## Quick start
 
-You need Docker with Compose and a host name for the dashboard (passkeys don't work on a bare IP).
+You need Docker with Compose, and for a server a host name with HTTPS in front (passkeys don't work on a bare IP or plain HTTP). `http://localhost:4802` works for a try on your own computer.
 
 ```bash
 git clone https://github.com/zakiego/palui.git
@@ -60,15 +64,13 @@ The last command prints a sign-in link that works once and expires in 15 minutes
 
 ## Configuration
 
-Only two settings live in `.env`. Every other credential is entered in the dashboard and stored encrypted in the database. `env.example` lists all of them.
+Two settings are required. `env.example` lists the rest. Every other credential is entered in the dashboard and stored encrypted in the database.
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `MASTER_KEY` | In production | dev-only key | Encrypts every connector secret. Back it up: a restored database can't be decrypted without it |
-| `APP_URL` | Yes | `http://localhost:4890` | Public origin of the dashboard, used for cookies, the passkey domain and invite links |
-| `PALUI_TZ` | No | `UTC` | Default time zone for reminders and schedules |
-| `LOG_LEVEL` | No | `info` | `debug`, `info`, `warn` or `error` |
-| `PALUI_PROD_TOKEN_HASHES` | No | empty | sha256 hashes of production channel tokens a dev server must refuse |
+| `MASTER_KEY` | In production | dev-only key | Encrypts every connector secret. At least 32 characters. Back it up: a restored database can't be decrypted without it |
+| `APP_URL` | Yes | `http://localhost:4890`, the dev dashboard | The address you open the dashboard at, used for cookies, the passkey domain and invite links. HTTPS on a host name, or `http://localhost:4802` for a local try |
+| `PALUI_PROD_TOKEN_HASHES` | No | empty | For development: SHA-256 hashes (hex) of production Telegram bot tokens a dev server must refuse |
 | `DATA_DIR` | No | `./data` (`/data` in the image) | Where `palui.db`, WhatsApp sessions and backups live |
 | `HOST`, `PORT` | No | `0.0.0.0`, `3000` in the image | Listen address |
 | `NODE_ENV` | No | `production` in the image | `production` makes `MASTER_KEY` required and turns dev fixtures off |
@@ -77,7 +79,7 @@ Only two settings live in `.env`. Every other credential is entered in the dashb
 
 `compose.yaml` runs one service bound to `127.0.0.1:4802`. Put a reverse proxy or a tunnel (Cloudflare Tunnel, Caddy, Tailscale) in front of it for HTTPS. The healthcheck uses the binary itself and only fails when the database schema is newer than the code, so a channel outage never fails a deploy.
 
-To upgrade, pull and run `docker compose up -d --build --wait` again. Migrations run on start. See the docs for [backups](https://palui.zakiego.com/docs/self-hosting/backups), [upgrades and rollback](https://palui.zakiego.com/docs/self-hosting/upgrades) and the [tunnel setup](https://palui.zakiego.com/docs/self-hosting/tunnel).
+To upgrade, pull, run `scripts/pre-deploy.sh` for a snapshot, then `docker compose up -d --build --wait`. Migrations run on start. See the docs for [backups](https://palui.zakiego.com/docs/self-hosting/backups), [upgrades and rollback](https://palui.zakiego.com/docs/self-hosting/upgrades) and the [tunnel setup](https://palui.zakiego.com/docs/self-hosting/tunnel).
 
 `ops/` and `scripts/backup.sh` are the scripts the author uses on a Mac host (launchd jobs, encrypted backups to Cloudflare R2). Every path in them can be overridden with an environment variable, but treat them as examples rather than a supported installer.
 

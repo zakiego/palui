@@ -5,12 +5,12 @@ description: Transcribe the voice messages you send to Palui with ElevenLabs Scr
 
 Kind: `skill`. Voice-in turns the voice messages you send into text, so Palui can answer them like any other message. It uses ElevenLabs Scribe for speech to text.
 
-Voice-in is input only. Palui answers in text. Voice replies (text to speech) are planned, not in v1.
+Voice-in is input only. Palui answers in text.
 
 ## Connect
 
 1. Get an API key from ElevenLabs.
-2. On the Connectors page, add Voice-in and paste the key.
+2. On the Connectors page, add Voice notes (the dashboard's name for Voice-in) and paste the key.
 3. Press Test.
 4. Open each agent that should hear voice notes, go to Settings > Voice notes and turn on "Transcribe voice notes". It's off for every new agent.
 
@@ -27,13 +27,9 @@ Transcription is a switch on each agent, off by default, because ElevenLabs bill
 
 Only your own voice notes are transcribed. Other people's voice notes in a shared chat never are, whatever the switch says.
 
-## Fallback
-
-Gemini audio through [CLIProxyAPI](/docs/connectors/cliproxy) is planned as a fallback transcriber. It's conditional: it ships only if testing shows Gemini audio works reliably through CLIProxyAPI. Until then, ElevenLabs Scribe is the only transcriber.
-
 ## How it behaves
 
-When a voice message arrives on a channel, the runtime sends the audio to the transcriber and puts the transcript into the turn as your message. From there it's a normal turn: same router, same tools, same approvals.
+When a voice message arrives on a channel, the server sends the audio to the transcriber and puts the transcript into the turn as your message. From there it's a normal turn: same router, same tools, same approvals.
 
 ## Tools
 

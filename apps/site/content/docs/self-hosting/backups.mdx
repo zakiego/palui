@@ -3,7 +3,25 @@ title: Backups and restore
 description: Pre-deploy snapshots, the nightly encrypted backup to R2, how to restore, and the restore drill that proves a backup works.
 ---
 
-Palui keeps two kinds of backup: a local snapshot before every deploy, and an encrypted nightly copy off the machine.
+A backup is one `palui` command and works on any OS. Further down is the nightly setup the author runs on a Mac.
+
+## Back up by hand (any OS)
+
+`palui backup` writes a gzipped snapshot that is safe to take while the server runs. Take one and copy it off the volume:
+
+```bash
+docker compose exec app palui backup /data/backups/manual.db.gz
+docker compose cp app:/data/backups/manual.db.gz .
+```
+
+If you use WhatsApp, snapshot its session too. The connector id is the one `palui connectors list` prints:
+
+```bash
+docker compose exec app palui snapshot /data/wa/<connector-id>.db /data/backups/wa.db.gz
+docker compose cp app:/data/backups/wa.db.gz .
+```
+
+Encrypt both before they leave the machine, and keep them with your `MASTER_KEY`: without the key, no connector secret in the backup can be decrypted. Run it from cron or a systemd timer to make it nightly. Don't copy `palui.db` straight off the volume while the server runs: the newest writes live in `palui.db-wal`.
 
 ## Pre-deploy snapshots
 
@@ -16,6 +34,8 @@ palui backup /data/backups/pre-deploy-<UTC>.db.gz
 It keeps the 3 newest snapshots in `/data/backups/`. They're your quick way back if a deploy goes wrong. See [Upgrades](/docs/self-hosting/upgrades).
 
 ## Nightly encrypted backup
+
+This section and the restore drill describe the scripts the author runs on a Mac: launchd, the macOS Keychain and Cloudflare R2. They don't run on Linux as they are. Use them as a worked example, or use the commands above. [Restore](#restore) works on every OS.
 
 <BackupDiagram>
   Every night a job snapshots the database and each WhatsApp session store with the palui CLI. It encrypts both with age, uploads them to Cloudflare R2, and checks that the uploaded size matches.
@@ -42,6 +62,8 @@ The ops scripts (`backup.sh`, `pre-deploy.sh`, `restore-drill.sh` and the two in
 | `PALUI_LAUNCHD_PREFIX` | `palui` | launchd labels become `<prefix>-backup` and `<prefix>-host-bridge` |
 | `CF_WRAPPER` | `cf` | The command the backup and the drill use for R2. Point it at a wrapper if `cf` alone doesn't log in to the right Cloudflare account. |
 | `BACKUP_BUCKET` | `palui-backups` | The R2 bucket |
+
+`cf` is Cloudflare's CLI. The scripts call `cf r2 objects put`, `list` and `get`, and also need `python3`. Create the bucket first.
 
 For example:
 
@@ -78,25 +100,68 @@ Keep a second copy of the identity in your password manager. A backup you can't 
 
 You need the backup file, the age private key, and the same `MASTER_KEY` the backup was made with. Without the matching `MASTER_KEY`, the database restores but no connector secret decrypts.
 
-1. Download the backup from R2 and decrypt it:
+<Steps>
+<Step>
 
-   ```bash
-   age -d -i <(security find-generic-password -s palui-backup-age-identity -w) \
-     -o palui.db.gz <encrypted-db-backup>
-   gunzip palui.db.gz
-   ```
+On a new machine, set it up first: clone the repository, create `.env` with the same `MASTER_KEY` as before, then run `docker compose build` and `docker compose create app`. That makes the container and an empty volume without starting the server. On the machine the backup came from, stop the server, then copy the whole volume to a `before-restore` folder with a throwaway container. That copy holds both the database and the WhatsApp stores, so you can go back if the restore goes wrong:
 
-2. Stop the server: `docker compose stop app`.
-3. Replace `/data/palui.db` on the volume with the restored file. Make sure no `palui.db-wal` or `palui.db-shm` from the old database is left next to it. The app image has no shell, so do it from a throwaway container, run from the folder that holds `palui.db`:
+```bash
+docker compose stop app
+docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/out" alpine:3.24.4 \
+  sh -c 'mkdir -p /out/before-restore && cp -a /data/. /out/before-restore/'
+```
 
-   ```bash
-   docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/restore:ro" alpine:3.24.4 \
-     sh -c 'rm -f /data/palui.db-wal /data/palui.db-shm && cp /restore/palui.db /data/palui.db && chown 1000:1000 /data/palui.db'
-   ```
-4. If you're also restoring WhatsApp, decrypt the `wa-<timestamp>.tar.age` archive the same way, untar it, and unpack each store with `gunzip -c wa/<id>.db.gz > /data/wa/<id>.db` (no `-wal` or `-shm` file next to it). Otherwise, pair WhatsApp again after the restore. A backup made before Palui moved to one service holds a `wa-auth-<timestamp>.tar.gz.age` archive instead; current versions can't use it, so pair again.
-5. Start again with `docker compose up -d --wait` and check `/health`.
+</Step>
+<Step>
 
-Restoring a pre-deploy snapshot works the same way, minus the decryption step.
+Download the backup and decrypt it. From R2, the nightly backup comes down with `cf r2 objects get <key> --bucket-name <bucket> > <file>`. A backup you took by hand is already a `.db.gz`: rename it to `palui.db.gz` and skip the `age` line.
+
+```bash
+age -d -i <(security find-generic-password -s palui-backup-age-identity -w) \
+  -o palui.db.gz <encrypted-db-backup>
+gunzip palui.db.gz
+```
+
+</Step>
+<Step>
+
+<Callout type="warn" title="This replaces the current database">
+  This step overwrites `/data/palui.db`, and the next one overwrites `/data/wa/<id>.db`, the WhatsApp login. If the current data might still be useful, make sure the `before-restore` copy from step 1 exists before you go on.
+</Callout>
+
+Replace `/data/palui.db` on the volume with the restored file. Make sure no `palui.db-wal` or `palui.db-shm` from the old database is left next to it. The app image has no shell, so do it from a throwaway container, run from the folder that holds `palui.db`:
+
+```bash
+docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/restore:ro" alpine:3.24.4 \
+  sh -c 'cp /restore/palui.db /data/palui.db && rm -f /data/palui.db-wal /data/palui.db-shm && chown 1000:1000 /data/palui.db'
+```
+
+</Step>
+<Step>
+
+If you're also restoring WhatsApp, decrypt the `wa-<timestamp>.tar.age` archive the same way and untar it, so you have `wa/<id>.db.gz` in the current folder. For a snapshot you took by hand, move it to `wa/<id>.db.gz` yourself. Then unpack each store with a throwaway container:
+
+```bash
+docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/restore:ro" alpine:3.24.4 \
+  sh -c 'mkdir -p /data/wa && gunzip -c /restore/wa/<id>.db.gz > /data/wa/<id>.db.new && mv /data/wa/<id>.db.new /data/wa/<id>.db && rm -f /data/wa/<id>.db-wal /data/wa/<id>.db-shm && chown -R 1000:1000 /data/wa'
+```
+
+Otherwise, pair WhatsApp again after the restore. A backup made before Palui moved to one service holds a `wa-auth-<timestamp>.tar.gz.age` archive instead. Current versions can't use it, so pair again.
+
+</Step>
+<Step>
+
+Start again with `docker compose up -d --wait` and check `/health`.
+
+</Step>
+</Steps>
+
+Restoring a pre-deploy snapshot works the same way, minus the decryption step. The snapshot is already on the volume, so copy it out first and rename it to `palui.db.gz`:
+
+```bash
+docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/out" alpine:3.24.4 \
+  sh -c 'cp "$(ls -1 /data/backups/pre-deploy-*.db.gz | sort -r | head -1)" /out/palui.db.gz'
+```
 
 ## The restore drill
 
@@ -111,7 +176,7 @@ With no argument it takes the newest database backup in R2 from the last 7 days.
 1. Decrypts the backup with the identity from the Keychain.
 2. Restores it into a scratch compose project named `palui-drill`, with its own volume and no network at all, and starts the server there with `--no-runtime`.
 3. Waits for `/health` to answer 200 and to report the runtime off.
-4. Runs `palui secrets-check`, which tries every connector and webhook secret and exits non-zero if any of them fails to decrypt, or if there was nothing to decrypt.
+4. Runs `palui secrets-check --require-some`, which tries every connector and webhook secret and exits non-zero if any of them fails to decrypt, or if there was nothing to decrypt.
 5. Tears the scratch project down with its volume, whatever happened.
 6. Prints `PASS` or `FAIL`.
 
