@@ -46,7 +46,7 @@ None. A model connector provides models, not tools.
 
 Pausing applies from the next turn. If CLIProxyAPI is your only model connector and you pause it, the router answers every message with fixed text: "Model lagi off. Nyalakan: `/connectors on cliproxy`" (the model is off, turn it on with this command). The text names `cliproxy` whichever model connector you use. Plain reminders and commands keep working. Removing deletes the stored API key.
 
-## Notes
+## Caching and logs
 
 <Callout type="info" title="Prompt caching">
   If CLIProxyAPI round-robins requests across several accounts, prompt caching mostly misses, because consecutive turns land on different accounts. Sticky routing caches better, but it's a CLIProxyAPI setting, not a Palui one.

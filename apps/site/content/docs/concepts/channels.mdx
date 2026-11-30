@@ -3,7 +3,7 @@ title: Channels
 description: "Channels are the connectors you talk to Palui through: Telegram, WhatsApp and the dashboard web chat."
 ---
 
-A channel is a connector of kind `channel`. It receives your messages, hands them to the runtime, and sends replies, reminders and approval prompts back.
+A channel is a connector of kind `channel`. It receives your messages, hands them to the server, and sends replies, reminders and approval prompts back.
 
 | Channel | How it connects | Notes |
 |---|---|---|
@@ -31,14 +31,14 @@ Out of the box Palui answers only you. To have it answer in a group, or in a DM 
 
 - Paused: replies and reminders waiting in the outbox stay there without using up retry attempts. They send when you resume.
 - Removed: waiting rows go to the fallback channel if one is on. Otherwise they're cancelled and an event is logged.
-- Reminder fallback: after 2 failed send attempts, a reminder can fall back to your other channel. It's a setting.
+- Reminder fallback: after 2 failed send attempts, a reminder can fall back to your other channel. Turn it on with Fallback channel in Settings, General.
 - You can't switch off the channel you're typing from unless another channel or the dashboard is reachable. See [Chat commands](/docs/chat-commands).
 
 ## Media
 
 Telegram accepts photos (read with the `vision` model role), voice messages (transcribed by [Voice-in](/docs/connectors/voice-in)), PDFs up to 10 MB and other documents up to 1 MB (text extracted). Palui replies in text, and can send an existing photo, file, voice note, video or sticker with `send_media` (see [Attachments](/docs/connectors/attachments#sending-media)). It doesn't generate images or speech.
 
-## Dev versus prod
+## Running a second Palui
 
 A Telegram bot token can only have one long-polling consumer, so a dev instance needs its own bot token. In dev mode Palui refuses to start a channel whose token matches the production one.
 

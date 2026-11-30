@@ -3,7 +3,7 @@ title: recall
 description: Connect recall as Palui's long-term memory, with memory tools, auto-recall before a turn and auto-save after every turn.
 ---
 
-Kind: `memory`. [Recall](https://github.com/zakiego/recall) is an open-source, self-hosted memory service. Palui uses it for long-term memory: memory tools the model can call, auto-recall before each turn, and auto-save of your conversations. See [Memory](/docs/concepts/memory) for how the pieces fit.
+Kind: `memory`. [recall](https://github.com/zakiego/recall) is an open-source, self-hosted memory service. Palui uses it for long-term memory: memory tools the model can call, auto-recall before each turn, and auto-save of your conversations. See [Memory](/docs/concepts/memory) for how the pieces fit.
 
 ## Connect
 
@@ -20,8 +20,8 @@ Kind: `memory`. [Recall](https://github.com/zakiego/recall) is an open-source, s
 | URL | `http://host.docker.internal:4800` | recall on the Docker host |
 | API key | | Secret. Write-only, shown masked as `rcl_••••` plus the last 4 characters (no tail for values of 12 characters or fewer). |
 | Container | `default` | Which recall container holds Palui's memories |
-| Auto-recall | Switch | Fetch your profile before each turn |
-| Auto-save | Switch | Save conversations after every turn |
+| Auto-recall | switch | Fetch your profile before each turn |
+| Auto-save | switch | Save conversations after every turn |
 
 ## Tools
 

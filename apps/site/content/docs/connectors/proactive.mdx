@@ -39,7 +39,7 @@ The prompt also sets how the messages read: greeting, order, numbering, emoji. W
 
 A mention is `@` followed by the tool's full name, `<connector id>__<tool>`. The mentions are the whole tool list of a run: it can't reach any other tool.
 
-- Only **read** tools can be mentioned. A tool that can change things is listed but can't be picked, and an [MCP server](/docs/connectors/mcp) tool needs to be classified **read** on the Connectors page first.
+- Only `read` tools can be mentioned. A tool that can change things is listed but can't be picked, and an [MCP server](/docs/connectors/mcp) tool needs to be classified `read` on the Connectors page first.
 - The tool's connector must be on and allowed for the agent.
 - A mention that doesn't resolve is refused when you save, and fails the run with the reason. Three failed runs in a row pause proactive and tell you once.
 - At most 16 mentions and 4,000 characters.
@@ -57,13 +57,13 @@ Any read tool works: [Google Calendar](/docs/connectors/google-calendar), an MCP
 | Urgent items still come through | on | An item the run marks urgent can pass quiet hours, at most 3 a day. |
 | Model | fast | The model role the run uses. |
 
-Messages are written in the language set in Settings. On **auto**, that's the language you write your notes in, or casual Indonesian.
+Messages are written in the language set in Settings. On `auto`, that's the language you write your notes in, or casual Indonesian.
 
 ## How a run works
 
-1. The engine checks every mention, then gives the model your prompt, the mentioned tools, your memory notes and what's already open.
+1. The server checks every mention, then gives the model your prompt, the mentioned tools, your memory notes and what's already open.
 2. The model calls the tools it needs and answers with items: one thing to tell you each, with a key that names it.
-3. The engine sends new items through the outbox. A key that was already sent is never sent again. An item with a time (like "30 minutes before you leave") goes out at that minute, from its stored text, without another model call.
+3. The server sends new items through the outbox. A key that was already sent is never sent again. An item with a time (like "30 minutes before you leave") goes out at that minute, from its stored text, without another model call.
 
 When the tools return exactly what they returned last time and nothing else changed, the run skips the model and costs no tokens. A full run still happens at least every 2 hours.
 
@@ -71,8 +71,8 @@ When the tools return exactly what they returned last time and nothing else chan
 
 Proactive keeps short notes between runs, listed on the tab:
 
-- **Yours** stay until you delete them, unless you give one an end date. Add them on the tab or from chat ("inget ya, Pak Budi selalu bales telat", remember, Pak Budi always replies late). A reply to a proactive message that isn't "done", a snooze or "jangan ingetin" (don't remind me) is kept as a reply note for 3 days. The agent still answers that reply as usual.
-- **The agent's** are things no tool will tell it again, like "Pak Budi promised the papers tomorrow". They expire after 7 days by default and 30 at most. **Keep** turns one into yours.
+- Your notes stay until you delete them, unless you give one an end date. Add them on the tab or from chat ("inget ya, Pak Budi selalu bales telat", remember, Pak Budi always replies late). A reply to a proactive message that isn't "done", a snooze or "jangan ingetin" (don't remind me) is kept as a reply note for 3 days. The agent still answers that reply as usual.
+- The agent's notes are things no tool will tell it again, like "Pak Budi promised the papers tomorrow". They expire after 7 days by default and 30 at most. **Keep** turns one into yours.
 
 Memory holds 50 notes or 4,000 characters. When it's full, expired notes go first, then the agent's oldest, then reply notes. Your own notes are never pushed out: a new one is refused instead. Proactive memory is separate from the agent's long-term [memory](/docs/connectors/recall); a run can read that one by mentioning its tool.
 

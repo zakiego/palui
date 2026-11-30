@@ -33,16 +33,16 @@ See [All connectors](/docs/connectors) for every connector that ships with Palui
 
 ## Pause versus remove
 
-Pause is the Switch on the card. It's instant, reversible and never asks for confirmation. A toast offers Undo. Resume goes back through connecting to on, with no re-pairing or re-entering keys.
+Pause is the switch on the card. It's instant, reversible and never asks for confirmation. A toast offers Undo. Resume goes back through connecting to on, with no re-pairing or re-entering keys.
 
 Remove sits in the danger area of the connector page. It always asks first, and the dialog names what you lose ("This unlinks the WhatsApp device. You'll need to pair again."). It deletes the credentials and returns the connector to not set up.
 
-## Edge cases
+## What happens when you pause or remove
 
 | Situation | Rule |
 |---|---|
 | Pausing mid-turn | Applies from the next turn. Tool calls already running finish. |
-| Pausing the Reminders skill | Hides its tools only. Reminders already set still fire. The card says so. |
+| Pausing the Reminders skill | Hides its tools only. Reminders already set still fire. The Reminders card on the Connectors page says so. |
 | The only model connector is paused | The router replies with fixed text: "Model lagi off. Nyalakan: `/connectors on cliproxy`" (the model is off, turn it on with this command). The text names `cliproxy` whichever model connector you use. Plain reminders and commands keep working. |
 | Channel paused with outbox rows waiting | Rows wait without using up attempts. They send on resume. |
 | Channel removed with rows waiting | Rows go to the fallback channel if one is on. Otherwise they're cancelled, with an event logged. |
@@ -50,13 +50,13 @@ Remove sits in the danger area of the connector page. It always asks first, and 
 | recall auto-recall times out | The turn goes on without memory. The card shows the skip rate ("skipped 4 of last 20"). |
 | Connector throws repeatedly | `error` state, restarts with backoff (5 s, 30 s, 2 min, 10 min cap). After 5 min in `error`, you get a message on another channel. |
 
-## The supervisor
+## How Palui keeps connectors running
 
-The runtime's connector supervisor compares what you asked for (the stored connector rows) with what's actually running. It reconciles every 30 s, and right away when the dashboard pokes it. Each connector runs isolated, so one that throws never takes the process down. Every status change is written as an event, so the dashboard, `/health` and chat all show the same state.
+The server's connector supervisor compares what you asked for (the stored connector rows) with what's actually running. It reconciles every 30 s, and right away when the dashboard pokes it. Each connector runs isolated, so one that throws never takes the process down. Every status change is written as an event, so the dashboard, `/health` and chat all show the same state.
 
-## Three ways to flip a connector
+## Turn a connector on or off
 
-1. Dashboard: the card Switch pauses and resumes. The connector page connects, configures, tests and removes.
+1. Dashboard: the card switch pauses and resumes. The connector page connects, configures, tests and removes.
 2. Chat, owner only: `/connectors` lists every connector with its state, and `/connectors off <id>` or `/connectors on <id>` flips one. Connect and remove are in the dashboard, or `palui connectors connect` from the CLI. See [Chat commands](/docs/chat-commands).
 3. CLI on the Docker host:
 

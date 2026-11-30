@@ -35,4 +35,4 @@ Past about 40 messages, compaction runs: the `fast` model role writes a summary,
 
 Delivery is at least once. A reply or reminder is an outbox row, and it's marked `sent` only after the channel acknowledges it. Rows stuck in `sending` for more than 5 minutes go back to `pending` and are retried. A rare duplicate is possible. A lost message isn't supposed to be.
 
-On shutdown the runtime drains: it stops taking new turns, finishes the current step and releases its outbox claims. Together with the durable inbox, that's why a deploy doesn't drop messages. See [Upgrades](/docs/self-hosting/upgrades).
+On shutdown the server drains: it stops taking new turns, finishes the current step and releases its outbox claims. Together with the durable inbox, that's why a deploy doesn't drop messages. See [Upgrades](/docs/self-hosting/upgrades).
