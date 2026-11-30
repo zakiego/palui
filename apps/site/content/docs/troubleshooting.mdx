@@ -1,0 +1,82 @@
+---
+title: Troubleshooting
+description: The messages and symptoms you're most likely to hit while setting up and running Palui, what causes each one, and the fix.
+---
+
+Each entry starts with the exact message or what you see, then the cause and the fix. Server messages show in `docker compose logs app`.
+
+## The server won't start
+
+### `MASTER_KEY is not set. Add it to .env (openssl rand -base64 32).`
+
+The server exits because `MASTER_KEY` is empty or missing. Generate one with `openssl rand -base64 32`, put it in `.env`, and start again. Keep a copy in your password manager: without it, stored secrets and backups can't be read.
+
+### `APP_URL "palui.example.com" isn't a URL`
+
+The scheme is missing. Write the full address, like `https://palui.example.com` or `http://localhost:4802`.
+
+## Signing in
+
+### `passkeys are off: APP_URL's host ... is an IP address`
+
+Passkeys need a host name. Set `APP_URL` to a host name with HTTPS, or `http://localhost:4802` on your own computer, and restart. Until then, sign in with an owner invite.
+
+### The invite link doesn't open
+
+Nothing serves your `APP_URL` yet. Put a proxy or tunnel in front of `127.0.0.1:4802`, see [HTTPS and tunnel](/docs/self-hosting/tunnel), or try it locally with `http://localhost:4802`.
+
+### The invite page says the link is invalid, used or expired
+
+The page shows "This link isn't valid.", "This link was already used." or "This link expired." An invite works once, for 15 minutes. Make a new one:
+
+```bash
+docker compose exec app palui owner invite
+```
+
+### Locked out
+
+Lost every passkey, or signed out with none: run the same `owner invite` command. Using that link removes every old passkey and signs out other sessions. MCP tokens and OAuth connections stay, so revoke any that sat on a lost device (see [Security](/docs/security#dashboard-access)).
+
+## Palui doesn't answer
+
+Open Activity, Runs. A failed run names the cause. The usual ones:
+
+- A model connector says On but can't reach its endpoint. On only means it started. Open the connector and press Test.
+- Settings, Models still points every role at `cliproxy`, but you only added a [Model gateway](/docs/connectors/model-gateway). Pick your connector and a model for each role.
+- A role points at a model your provider doesn't serve.
+
+In the web chat, Palui's own short notices don't show, so check Activity there too.
+
+### "Model lagi off. Nyalakan: `/connectors on cliproxy`"
+
+No model connector is running. Turn yours on with `/connectors on <id>` or on the Connectors page. The text names `cliproxy` whichever model connector you use.
+
+## Times are off by hours
+
+A new install uses UTC. Set your time zone in Settings, General.
+
+## `/health` answers 503 with `db_newer_than_app`
+
+A newer version already migrated the database, and the version running now doesn't know those migrations. Deploy the newer version again, or restore the snapshot taken before the upgrade. See [Rolling back](/docs/self-hosting/upgrades#rolling-back).
+
+## WhatsApp shows `unlinked`
+
+The linked device was removed from WhatsApp on the phone. Open the WhatsApp connector and pair again. See [WhatsApp](/docs/connectors/whatsapp).
+
+## A webhook answers 500 "Hook secret can't be read (MASTER_KEY changed?)"
+
+`MASTER_KEY` changed, so the stored secrets don't decrypt anymore. Put the old key back if you have it. Check whether the key fits:
+
+```bash
+docker compose exec app palui secrets-check
+```
+
+If the old key is gone, enter each connector secret again and make new hooks. See [Security](/docs/security#secrets).
+
+## Removing Palui
+
+```bash
+docker compose down -v
+```
+
+`-v` deletes the volume, which holds the database, the WhatsApp session and every file. Take a [backup](/docs/self-hosting/backups) first if you might want it back. Then unlink the device in WhatsApp (Linked devices) and revoke the bot token with @BotFather in Telegram.
