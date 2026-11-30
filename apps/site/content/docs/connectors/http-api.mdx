@@ -42,7 +42,12 @@ Two tools, both marked untrusted:
 
 Both return the status, a few useful headers (content type, rate limits, `location` and the like), the final URL and the body as text. A response that isn't 2xx still comes back with its body, so the agent can read the API's error. Binary responses aren't shown, only their type and size.
 
-Limits: the agent sees at most about 16,000 characters of the body, Palui reads at most 1 MiB, a request body is at most 256 KiB, and a call waits 20 seconds by default and 60 seconds at most.
+| Limit | Value |
+|---|---|
+| Response body the agent sees | About 16,000 characters |
+| Response body Palui reads | 1 MiB |
+| Request body | 256 KiB |
+| Time a call waits | 20 seconds by default, 60 at most |
 
 ## Safety
 

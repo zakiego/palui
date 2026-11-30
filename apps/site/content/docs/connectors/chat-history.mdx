@@ -26,9 +26,13 @@ In a group with an agent, what everyone else said is stored too, with their name
 
 | Tool | Class | What it does |
 |---|---|---|
-| `search_chats` | `read` | Find this agent's chats by title, WhatsApp JID, Telegram chat id or chat id, with an optional channel (`whatsapp`, `telegram`, `web`) and kind (`dm`, `group`) filter. Newest conversation first, at most 20. Each result has its channel, external id, title, kind, last message time and message count. |
-| `search_this_chat` | `read` | Search older messages in the chat the turn is in, by a word or name. Matches message text, contact cards (`[contact: name, number]`), captions and the text of quoted messages, with who sent each one. The newest 20 matches by default (at most 50), optional `before` and `since`. Offered in every chat, groups too. |
-| `read_chat` | `read` | Read one of this agent's chats by its chat id or an exact external id. The newest 30 messages by default (at most 100), returned oldest first. Optional `before` and `since` times and a text search. Each message is clipped at 500 characters. |
+| `search_chats` | `read` | Find this agent's chats by title, WhatsApp JID, Telegram chat id or chat id. |
+| `search_this_chat` | `read` | Search older messages in the chat the turn is in, by a word or name. Offered in every chat, groups too. |
+| `read_chat` | `read` | Read one of this agent's chats by its chat id or an exact external id. |
+
+- `search_chats` takes an optional channel (`whatsapp`, `telegram`, `web`) and kind (`dm`, `group`) filter. It returns the newest conversations first, at most 20. Each result has its channel, external id, title, kind, last message time and message count.
+- `search_this_chat` matches message text, contact cards (`[contact: name, number]`), captions and the text of quoted messages, with who sent each one. It returns the newest 20 matches by default (at most 50), with optional `before` and `since`.
+- `read_chat` returns the newest 30 messages by default (at most 100), oldest first. It takes optional `before` and `since` times and a text search. Each message is clipped at 500 characters.
 
 Times in and out are in your zone (Settings, default `UTC`). Each tool's class decides when it needs approval. See [Tool classes](/docs/concepts/tool-classes).
 
