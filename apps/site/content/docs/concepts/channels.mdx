@@ -36,7 +36,7 @@ Out of the box Palui answers only you. To have it answer in a group, or in a DM 
 
 ## Media
 
-Telegram accepts photos (read with the `vision` model role), voice messages (transcribed by [Voice-in](/docs/connectors/voice-in)) and small documents (text extracted). Palui replies with text only. Voice replies are planned, not in v1.
+Telegram accepts photos (read with the `vision` model role), voice messages (transcribed by [Voice-in](/docs/connectors/voice-in)), PDFs up to 10 MB and other documents up to 1 MB (text extracted). Palui replies in text, and can send an existing photo, file, voice note, video or sticker with `send_media` (see [Attachments](/docs/connectors/attachments#sending-media)). It doesn't generate images or speech.
 
 ## Dev versus prod
 

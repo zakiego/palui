@@ -51,7 +51,7 @@ The session lives in `/data/wa/<connector id>.db` on the data volume.
 
 - Reads DMs and groups. In a group, the agent answers when someone @mentions it or replies to it.
 - Mentions in groups: the agent can @mention people in the group, and they get a notification. It can only mention current members who have written in the group, at most 10 per message. Anyone else is written as a plain name.
-- Shows an hourglass reaction while thinking, cleared when the reply goes out.
+- Shows an hourglass reaction while thinking, cleared when the reply goes out. Change or turn it off per chat with `/ack`.
 - Anything the bot sent itself (`fromMe`) is dropped, so it never answers its own messages.
 - Reconnects with exponential backoff.
 - If another session takes over the device, Palui pauses with that reason instead of fighting for it.

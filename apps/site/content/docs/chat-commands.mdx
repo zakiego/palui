@@ -31,6 +31,8 @@ Commands start with a slash. The router handles them before anything else, so th
 | `/agent off` | Goes back to Palui. Other people in this chat stop getting answers. |
 | `/reply all` | In a group, answers every message instead of only mentions and replies. |
 | `/reply mention` | In a group, answers only @mentions and replies to the agent again. This is the default. |
+| `/ack` | Shows whether the thinking reaction is on in this chat. |
+| `/ack on`, `/ack off`, `/ack <emoji>` | Turns the reaction on or off, or changes its emoji. WhatsApp only; other channels show typing. |
 
 `<id>` is the connector id shown by `/connectors`, for example `telegram`, `cliproxy` or `recall`.
 
@@ -53,7 +55,7 @@ Connecting a new connector and removing one stay in the dashboard. Chat only pau
 
 `/model <name>` takes a full model id or a part of one. If the part matches several models, the reply lists them and nothing changes. The model goes first in the role's chain on every running connector that offers it, and the old chain stays behind it as the fallback. Write `<connector>/<model>` to pick one connector.
 
-This is the same setting as Models on the dashboard's Settings page, so it holds for every chat and agent, from the next message on. Messages with images use the `vision` role, which `/model <name>` doesn't touch.
+This is the same setting as Models on the dashboard's Settings page, so it holds for every chat and agent that uses the global models, from the next message on. If this chat's agent has its own models (its Settings tab, Model), `/model` changes that agent only. The reply says which. Messages with images use the `vision` role, which `/model <name>` doesn't touch.
 
 ### /btw
 
