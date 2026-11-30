@@ -1,11 +1,11 @@
 ---
-title: Connectors
-description: Every connector that ships in Palui Agent v1, grouped by kind, and how each connector page is laid out.
+title: All connectors
+description: Every connector that ships with Palui Agent, grouped by kind, and how each connector page is laid out.
 ---
 
-Everything optional in Palui is a connector. You add, test, pause and remove them on the Connectors page. See [Connectors](/docs/concepts/connectors) for the lifecycle every connector shares.
+Everything optional in Palui is a connector. You add, test, pause and remove them on the Connectors page. See [How connectors work](/docs/concepts/connectors) for the lifecycle every connector shares.
 
-## v1 connectors
+## Connectors
 
 | Connector | Kind | What it does |
 |---|---|---|
@@ -50,6 +50,6 @@ Every connector is defined by a manifest, and its page follows the same shape:
 
 Two rules hold for every connector. Pausing takes effect from the next turn, and tool calls already running finish. Removing asks first, deletes the stored credentials and returns the connector to not set up.
 
-## Not in v1
+## Not yet
 
 stdio MCP servers, a shell tool and a browser tool are planned. They need binaries in the container and a sandbox. Voice replies, self-written skills and subagents are planned too. See the [changelog](/docs/changelog).
