@@ -122,13 +122,19 @@ func (a *App) seedTimezone(d *db.DB, tz string) {
 	}
 }
 
+// NewLogger is the server's logger when Options.Log is nil. LOG_LEVEL sets
+// the lowest level it writes; unset or unknown means "info".
+func NewLogger(sink logx.Sink) *logx.Logger {
+	return logx.New(logx.Fields{"service": "palui"}, sink, "")
+}
+
 // Start brings the server up: database, runtime parts, HTTP listener (before
 // connectors start, so /health answers early), builtins, then the worker,
 // supervisor, engine and scheduler, then the deploy notice.
 func Start(o Options) (*App, error) {
 	log := o.Log
 	if log == nil {
-		log = logx.New(logx.Fields{"service": "palui"}, logx.StdoutSink(), logx.Info)
+		log = NewLogger(logx.StdoutSink())
 	}
 	if o.Clock == nil {
 		o.Clock = func() int64 { return time.Now().UnixMilli() }
@@ -394,7 +400,7 @@ func Run(o Options, exit func(int)) int {
 	}
 	log := o.Log
 	if log == nil {
-		log = logx.New(logx.Fields{"service": "palui"}, logx.StdoutSink(), logx.Info)
+		log = NewLogger(logx.StdoutSink())
 		o.Log = log
 	}
 	sigs := o.Signals
