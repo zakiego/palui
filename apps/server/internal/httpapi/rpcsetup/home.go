@@ -85,12 +85,15 @@ func getHome(c *httpapi.Call) (any, error) {
 	live := func(it manage.Item) bool { return it.Status == "on" || it.Status == "connecting" }
 	var cl checklist
 	cl.Passkey = f.passkeys > 0
-	cl.Hi = s.FirstRun.SaidHi || f.userMessages > 0
+	// On only means a model connector started. It counts once its Test passed
+	// or a turn finished on it, and "Say hi" once a message got a reply.
+	cl.Model = s.FirstRun.ModelTested || f.modelTurns > 0
+	cl.Hi = f.replies > 0
 	cl.Dismissed = s.FirstRun.Dismissed
 	conns := make([]homeConnector, 0, len(items))
 	for _, it := range items {
-		cl.Model = cl.Model || (it.Kind == "model" && live(it))
-		cl.Channel = cl.Channel || (it.Kind == "channel" && it.Type != "web" && live(it))
+		// The web chat counts: it's a channel you can finish the list with.
+		cl.Channel = cl.Channel || (it.Kind == "channel" && live(it))
 		cl.Recall = cl.Recall || (it.Type == "recall" && it.Status != "not_set_up")
 		cl.MCP = cl.MCP || (it.Type == "mcp" && it.Status != "not_set_up")
 		conns = append(conns, homeConnector{it.ID, it.Type, it.Kind, it.Label, it.Status, it.StatusDetail, it.Enabled})

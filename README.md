@@ -74,6 +74,7 @@ Two settings are required. `env.example` lists the rest. Every other credential 
 | `DATA_DIR` | No | `./data` (`/data` in the image) | Where `palui.db`, WhatsApp sessions and backups live |
 | `HOST`, `PORT` | No | `0.0.0.0`, `3000` in the image | Listen address |
 | `NODE_ENV` | No | `production` in the image | `production` makes `MASTER_KEY` required and turns dev fixtures off |
+| `LOG_LEVEL` | No | `info` | Lowest log level written to stdout: `debug`, `info`, `warn` or `error` |
 
 ## Deployment
 

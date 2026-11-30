@@ -98,6 +98,7 @@ Optional. The image already sets the first four, so change them only when you ru
 | `PALUI_WEB_DIR` | Serve the dashboard from a directory instead of the build inside the binary. |
 | `PALUI_NO_RUNTIME` | `1` serves the dashboard and API with no channels, scheduler or outbox. |
 | `PALUI_PROD_TOKEN_HASHES` | For development. Comma-separated SHA-256 hashes (hex) of your production Telegram bot tokens. A dev server refuses a bot whose token matches one. |
+| `LOG_LEVEL` | The lowest log level written to stdout: `debug`, `info`, `warn` or `error`. Unset or unknown means `info`. Set `debug` while you chase a problem, then remove it. |
 
 <Callout type="warn" title="Keep a copy of MASTER_KEY">
   Store `MASTER_KEY` in your password manager. Every connector secret is encrypted with it. If you lose it, a restored backup can't decrypt any API key or bot token, and you'll have to enter them all again.

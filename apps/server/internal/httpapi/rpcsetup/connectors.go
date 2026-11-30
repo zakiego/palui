@@ -399,9 +399,13 @@ func testConnector(c *httpapi.Call) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	res := rt.Test(str(c, "id"))
+	id := str(c, "id")
+	res := rt.Test(id)
 	if !res.OK {
 		return nil, httpapi.Fail("%s", res.Detail)
+	}
+	if err := markModelTested(c.DB(), id, c.Now()); err != nil {
+		return nil, err
 	}
 	data := res.Data
 	if data == nil {
@@ -412,6 +416,24 @@ func testConnector(c *httpapi.Call) (any, error) {
 		Detail string        `json:"detail"`
 		Data   *jsonx.Object `json:"data"`
 	}{res.OK, res.Detail, data}, nil
+}
+
+// markModelTested records a model connector's passed Test for the first-run
+// checklist.
+func markModelTested(q db.Q, id string, now int64) error {
+	row, err := manage.MustExist(q, id)
+	if err != nil {
+		return err
+	}
+	if m, ok := registry.Manifest(row.Type); !ok || m.Kind != "model" {
+		return nil
+	}
+	first, err := settings.Get[settings.FirstRun](q, "firstRun")
+	if err != nil || first.ModelTested {
+		return err
+	}
+	first.ModelTested = true
+	return settings.Set(q, "firstRun", first, now)
 }
 
 func connectorAction(c *httpapi.Call) (any, error) {
