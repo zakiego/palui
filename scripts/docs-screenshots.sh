@@ -121,6 +121,8 @@ cleanup() {
   set +e
   if [[ -n "$BROWSER_OPEN" ]]; then
     ab close >/dev/null 2>&1
+    # The per-run session name would otherwise leave a lock and target file behind.
+    rm -f "$HOME/.agent-browser/$SESSION.lock" "$HOME/.agent-browser/$SESSION.target"
   fi
   if [[ -n "$SERVER_PID" ]]; then
     pkill -TERM -P "$SERVER_PID" 2>/dev/null
