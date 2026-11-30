@@ -20,7 +20,7 @@ Kind: `model`. CLIProxyAPI exposes the models from your existing subscriptions (
 |---|---|---|
 | Base URL | `http://host.docker.internal:8317` | CLIProxyAPI on the Docker host. Reaching it this way skips the tunnel. |
 | API key | | Secret. Write-only, shown masked. |
-| Protocol | `anthropic` | Not in the dashboard form, and `palui connectors connect --set` only takes plain text values, so it can't set it either. Palui calls `/v1/messages` (the Anthropic format) for every role. |
+| Protocol for the default, fast and vision role | `anthropic` | One per role, under **More settings** until the first connect. `anthropic` calls `/v1/messages`, `openai` calls `/v1/chat/completions`. Pick what the endpoint speaks for that role's models. |
 
 ## Roles
 
