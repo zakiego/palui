@@ -103,12 +103,12 @@ You need the backup file, the age private key, and the same `MASTER_KEY` the bac
 <Steps>
 <Step>
 
-On a new machine, set it up first: clone the repository, create `.env` with the same `MASTER_KEY` as before, then run `docker compose build` and `docker compose create app`. That makes the container and an empty volume without starting the server. On the machine the backup came from, keep a copy of what's there first, then stop the server:
+On a new machine, set it up first: clone the repository, create `.env` with the same `MASTER_KEY` as before, then run `docker compose build` and `docker compose create app`. That makes the container and an empty volume without starting the server. On the machine the backup came from, stop the server, then copy the whole volume to a `before-restore` folder with a throwaway container. That copy holds both the database and the WhatsApp stores, so you can go back if the restore goes wrong:
 
 ```bash
-docker compose exec app palui backup /data/backups/before-restore.db.gz
-docker compose cp app:/data/backups/before-restore.db.gz .
 docker compose stop app
+docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/out" alpine:3.24.4 \
+  sh -c 'mkdir -p /out/before-restore && cp -a /data/. /out/before-restore/'
 ```
 
 </Step>
@@ -126,7 +126,7 @@ gunzip palui.db.gz
 <Step>
 
 <Callout type="warn" title="This replaces the current database">
-  This step overwrites `/data/palui.db`, and the next one overwrites `/data/wa/<id>.db`, the WhatsApp login. If the current data might still be useful, take the copy from step 1 before you go on.
+  This step overwrites `/data/palui.db`, and the next one overwrites `/data/wa/<id>.db`, the WhatsApp login. If the current data might still be useful, make sure the `before-restore` copy from step 1 exists before you go on.
 </Callout>
 
 Replace `/data/palui.db` on the volume with the restored file. Make sure no `palui.db-wal` or `palui.db-shm` from the old database is left next to it. The app image has no shell, so do it from a throwaway container, run from the folder that holds `palui.db`:
@@ -143,7 +143,7 @@ If you're also restoring WhatsApp, decrypt the `wa-<timestamp>.tar.age` archive 
 
 ```bash
 docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/restore:ro" alpine:3.24.4 \
-  sh -c 'mkdir -p /data/wa && gunzip -c /restore/wa/<id>.db.gz > /data/wa/<id>.db && rm -f /data/wa/<id>.db-wal /data/wa/<id>.db-shm && chown -R 1000:1000 /data/wa'
+  sh -c 'mkdir -p /data/wa && gunzip -c /restore/wa/<id>.db.gz > /data/wa/<id>.db.new && mv /data/wa/<id>.db.new /data/wa/<id>.db && rm -f /data/wa/<id>.db-wal /data/wa/<id>.db-shm && chown -R 1000:1000 /data/wa'
 ```
 
 Otherwise, pair WhatsApp again after the restore. A backup made before Palui moved to one service holds a `wa-auth-<timestamp>.tar.gz.age` archive instead. Current versions can't use it, so pair again.
@@ -156,7 +156,12 @@ Start again with `docker compose up -d --wait` and check `/health`.
 </Step>
 </Steps>
 
-Restoring a pre-deploy snapshot works the same way, minus the decryption step.
+Restoring a pre-deploy snapshot works the same way, minus the decryption step. The snapshot is already on the volume, so copy it out first and rename it to `palui.db.gz`:
+
+```bash
+docker run --rm --network none --volumes-from palui-app-1 -v "$PWD:/out" alpine:3.24.4 \
+  sh -c 'cp "$(ls -1 /data/backups/pre-deploy-*.db.gz | sort -r | head -1)" /out/palui.db.gz'
+```
 
 ## The restore drill
 
