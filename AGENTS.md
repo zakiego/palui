@@ -64,6 +64,7 @@ pnpm release tag-merged  # tag the merged release on main
 bash scripts/check-style.sh     # writing rules (docs/style/writing.md) on files, new commits and PR text
 bash scripts/setup-worktree.sh   # new worktree: copy local env files, install (T3 runs it on create)
 bash scripts/clean-worktree.sh   # settled worktree: drop node_modules and build output (T3 runs it on settle)
+bash scripts/docs-screenshots.sh   # remake the docs screenshots from a throwaway instance on seed data
 ```
 
 From `apps/server`, the Go gate is `gofmt -l .` (prints nothing), `go build ./...`, `go vet ./...`, `go test ./...`.

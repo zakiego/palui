@@ -57,6 +57,7 @@ The docs under /docs: the docs chrome and how MDX renders.
 - Tables: no card and no vertical rules, a 590 head over a hairline, quieter row rules.
 - Callouts: shadcn `Alert` (`components/docs/callout.tsx`, `role="note"`). A flat 16 px icon, hued only for warning, error and success; info and idea stay neutral. No colored bar or fill.
 - Changelog: each release groups its entries by feature (h3: Breaking first, then Chat, Agents, Tools, Automations, Dashboard, API, Self-hosting, Site), and its contents list only the releases. An entry's `Added:`, `Changed:` or `Fixed:` prefix renders as a label column (`components/docs/changelog-item.tsx`): a 6 px dot (green, blue, amber) and 13 px muted text, so the label carries the meaning and the dot only helps scanning.
+- Screenshots: docs pages use `<Screenshot name alt>`, which shows `/docs/screenshots/<name>-light.png` or `-dark.png` to match the theme. The files live in `apps/site/public/docs/screenshots/` and come only from `bash scripts/docs-screenshots.sh`, which boots a throwaway instance on seed data. No screenshots on the landing page.
 
 ### Motion
 
