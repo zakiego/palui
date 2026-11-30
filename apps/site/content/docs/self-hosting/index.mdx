@@ -85,7 +85,7 @@ Two settings are required. Every other credential is entered in the dashboard an
 
 | Key | What it is |
 |---|---|
-| `MASTER_KEY` | Encrypts every connector secret (AES-256-GCM). At least 32 characters. Generate with `openssl rand -base64 32`. |
+| `MASTER_KEY` | Encrypts every connector secret (AES-256-GCM). At least 32 characters. Generate with `openssl rand -base64 32`. In production the server won't start with a missing key, a shorter one or the old `env.example` placeholder. |
 | `APP_URL` | The address you open the dashboard at, like `https://palui.example.com`. Used for cookies, the passkey domain, invite links and the MCP server's address. It must be HTTPS on a host name. Two exceptions: `http://localhost:4802` works for a try on the same machine, and on a plain IP address or plain HTTP the server still starts but passkeys don't work, so you sign in with a fresh owner invite each time. |
 
 Optional. The image already sets the first four, so change them only when you run the binary directly.
@@ -94,7 +94,7 @@ Optional. The image already sets the first four, so change them only when you ru
 |---|---|
 | `DATA_DIR` | Where `palui.db`, WhatsApp sessions and backups live. `/data` in the image, `./data` otherwise. |
 | `HOST`, `PORT` | The listen address. `0.0.0.0` and `3000` by default. |
-| `NODE_ENV` | `production` (set in the image) makes `MASTER_KEY` required and turns dev fixtures off. |
+| `NODE_ENV` | `production` (set in the image) makes a `MASTER_KEY` of at least 32 characters required and turns dev fixtures off. |
 | `PALUI_WEB_DIR` | Serve the dashboard from a directory instead of the build inside the binary. |
 | `PALUI_NO_RUNTIME` | `1` serves the dashboard and API with no channels, scheduler or outbox. |
 | `PALUI_PROD_TOKEN_HASHES` | For development. Comma-separated SHA-256 hashes (hex) of your production Telegram bot tokens. A dev server refuses a bot whose token matches one. |

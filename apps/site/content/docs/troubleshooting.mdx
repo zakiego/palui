@@ -11,6 +11,14 @@ Each entry starts with the exact message or what you see, then the cause and the
 
 The server exits because `MASTER_KEY` is empty or missing. Generate one with `openssl rand -base64 32`, put it in `.env`, and start again. Keep a copy in your password manager: without it, stored secrets and backups can't be read.
 
+### `MASTER_KEY is too short: it needs at least 32 characters. Make a new one with openssl rand -base64 32.`
+
+The key is under 32 characters, so it can't encrypt anything. Replace it with the output of `openssl rand -base64 32` and start again. A short key never stored a secret, so nothing is lost.
+
+### `MASTER_KEY is still the env.example placeholder. Replace it with the output of openssl rand -base64 32.`
+
+`MASTER_KEY` is `replace-with-openssl-rand-base64-32`, the placeholder older `env.example` files shipped. It's public in the repository, so anyone with your database could read your secrets. Set a new key with `openssl rand -base64 32` and start again. Then enter every connector and webhook secret again: the ones saved under the placeholder don't decrypt with the new key.
+
 ### `APP_URL "palui.example.com" isn't a URL`
 
 The scheme is missing. Write the full address, like `https://palui.example.com` or `http://localhost:4802`.
