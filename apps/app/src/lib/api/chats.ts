@@ -20,7 +20,8 @@ export type ChatsPage = { chats: ChatListItem[]; webChatId: string }
 
 export type TranscriptMessage = {
   id: string
-  role: "assistant" | "user"
+  // "system": one of Palui's fixed texts (outbox source "system"), not a reply.
+  role: "assistant" | "user" | "system"
   source: "hook" | null
   sender: string | null
   text: string

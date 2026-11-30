@@ -10,6 +10,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { AppError } from "@/components/app-error"
+import { ChatNotice } from "@/components/chat-notice"
 import { Markdown } from "@/components/markdown"
 import { PageHeader } from "@/components/page-header"
 import { PageHeaderSkeleton, PagePending, SkeletonText } from "@/components/page-pending"
@@ -335,7 +336,7 @@ function TranscriptPane({ transcript, isWeb }: { transcript: Transcript; isWeb: 
               <MessageScrollerItem key={m.id}>
                 {m.role === "assistant" && m.tools.length > 0 && <ToolTrace className="mb-2" tools={m.tools.map((x) => ({ id: x.id, tool: x.tool, class: x.class, status: x.status as LiveTool["status"], ms: x.ms ?? undefined, preview: x.result ?? undefined, args: x.args }))} />}
                 {m.role === "assistant" && m.media?.length > 0 && <SentMedia className="mb-2" media={m.media} />}
-                <ChatMessage role={m.role} source={m.source} sender={m.sender} text={m.text} at={m.createdAt} />
+                {m.role === "system" ? <ChatNotice text={m.text} at={m.createdAt} /> : <ChatMessage role={m.role} source={m.source} sender={m.sender} text={m.text} at={m.createdAt} />}
               </MessageScrollerItem>
             ))}
             {optimistic.map((text, i) => (

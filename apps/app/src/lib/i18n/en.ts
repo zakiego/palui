@@ -125,6 +125,7 @@ export const en = {
   "chats.denied": "Denied. Palui won't run it.",
   "chats.noResult": "No result yet.",
   "chats.webhookEvent": "Webhook event",
+  "chats.notice": "Palui notice",
   "chats.sentMedia": "Files sent",
   "chats.media.image": "Image",
   "chats.media.video": "Video",
