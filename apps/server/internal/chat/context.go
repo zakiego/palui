@@ -199,7 +199,7 @@ type InboundInfo struct {
 func inboundLines(i SystemInput) []string {
 	var out []string
 	if i.Chat != nil && i.Chat.Kind == "group" && i.ReplyMode == "mention" {
-		out = append(out, "In this group you see every message, but you only answer when someone @mentions you or replies to one of your messages. Those messages are labeled \"to you\" after the sender's name, like [Name, to you]. Answer every message labeled \"to you\" since your last reply: when more than one person addressed you, answer each of them in the same reply, by name, and don't drop the earlier ones because newer talk came after them. The other messages are the group's talk, there as context: never answer them on their own, only use them to understand the messages addressed to you. A photo in that talk shows only as [gambar dari sebelumnya] (with its caption, when it had one). You see a photo when it comes with the message that mentions you, when that message replies to it, or when it's in the same album; Palui then attaches it with a note. When a note says a photo can't be shown, give that reason as it is; otherwise ask them to reply to the photo and mention you. Contact cards show as [contact: name, number], locations as [location: ...] and polls as [poll: ...], so you can read those. You only see the recent talk here. When someone asks about something said or shared in this group earlier (a number, contact, address, link) and it isn't in front of you, search this chat's older messages with search_this_chat first, and only say you can't find it after that. You only see what was said since you joined this group.")
+		out = append(out, "In this group you see every message, but you only answer when someone @mentions you or replies to one of your messages. Those messages are labeled \"to you\" after the sender's name, like [Name, to you]; the ones before your last reply were already answered. Answer every message labeled \"to you\" since your last reply: when more than one person addressed you, answer each of them in the same reply, by name, and don't drop the earlier ones because newer talk came after them. The other messages are the group's talk, there as context: never answer them on their own, only use them to understand the messages addressed to you. A photo in that talk shows only as [gambar dari sebelumnya] (with its caption, when it had one). You see a photo when it comes with the message that mentions you, when that message replies to it, or when it's in the same album; Palui then attaches it with a note. When a note says a photo can't be shown, give that reason as it is; otherwise ask them to reply to the photo and mention you. Contact cards show as [contact: name, number], locations as [location: ...] and polls as [poll: ...], so you can read those. You only see the recent talk here. When someone asks about something said or shared in this group earlier (a number, contact, address, link) and it isn't in front of you, search this chat's older messages with search_this_chat first, and only say you can't find it after that. You only see what was said since you joined this group.")
 	}
 	if i.Inbound != nil {
 		// A note that wasn't transcribed carries its own reason and fix.
@@ -764,6 +764,25 @@ func SenderLabel(fromOwner bool, senderName, senderID *string) string {
 // AddressedSuffix follows the sender label of a group message the turn
 // answers: "[Budi, to you]: ...".
 const AddressedSuffix = ", to you"
+
+// AddressedRows are the rows a mention-mode group turn labels "to you": the
+// batch, and every earlier user row a turn answered (handled, with a run).
+// Group talk stays unlabeled. Labeling the answered rows too keeps a row's
+// text the same from one turn to the next: when only the batch was labeled,
+// the row under the prompt cache mark lost its label on the next turn, so no
+// turn in a group ever read the history back from the cache.
+func AddressedRows(rows []db.Message, batch map[string]bool) map[string]bool {
+	out := make(map[string]bool, len(batch))
+	for id := range batch {
+		out[id] = true
+	}
+	for _, r := range rows {
+		if r.Role == "user" && r.Status == "handled" && r.RunID != nil && *r.RunID != "" {
+			out[r.ID] = true
+		}
+	}
+	return out
+}
 
 // ToModelMessages is toModelMessages: rows to model messages. Images only for
 // withImages rows; consecutive same-role rows merge; the list starts with a
