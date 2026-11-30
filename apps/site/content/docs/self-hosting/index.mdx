@@ -77,7 +77,7 @@ One volume, mounted at `/data`:
 | `/data/wa/` | The WhatsApp linked-device sessions: `<id>.db` per WhatsApp connector, and a `<id>.lock` next to it |
 | `/data/backups/` | Pre-deploy snapshots |
 
-There are no JSON state files. Every write goes through a database transaction. Retention: tool call arguments and results are kept 30 days, media 14 days, events 90 days.
+There are no JSON state files. Every write goes through a database transaction. [Retention](/docs/security#retention) lists what Palui deletes by age.
 
 ## Settings in .env
 
