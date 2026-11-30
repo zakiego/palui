@@ -1,0 +1,72 @@
+---
+title: Messages to contacts
+description: Palui messages your saved contacts for you, now, later or on a repeat, and asks before each message unless you set a contact to Always allow.
+---
+
+Kind: `skill`, built in. Ask Palui in your own chat to message someone else, and it sends from the number Palui is linked to. It only messages saved contacts, and it shows you the recipient and the exact text before anything goes out.
+
+```text
+chat Budi sekarang, bilang aku otw
+jam 8 malam chat Budi, ingetin dia bawa charger
+tiap Jumat jam 11 kabarin Budi rapat mingguan
+tambah kontak Budi 0812 0000 0000
+```
+
+## Connect
+
+Nothing to set up. It's on from the first boot. Contacts, limits and the signature live on the Outbound page in the dashboard.
+
+## Contacts
+
+Palui only messages saved contacts. You add one in three ways:
+
+- On the Outbound page, with **Add contact**: a WhatsApp number, or an existing Telegram chat.
+- By asking in chat ("tambah kontak Budi 0812 0000 0000"). You approve the name and number before it's saved.
+- By approving the first message to a new number. Palui needs the person's name too, and approving the message saves the contact.
+
+Each agent has its own contacts. Only that agent can message them.
+
+Every contact has an approval setting:
+
+| Setting | What happens |
+|---|---|
+| Always ask | Every message shows you the recipient, the time and the exact text first. New contacts start here, and contacts added from chat always do. |
+| Always allow | Palui sends without asking, but only in a turn where your own message names the contact and nothing outside (a web page, a tool result, a webhook, someone else's message) was read. Anything else still asks. Only the Outbound page can set this. |
+
+## Settings
+
+On the Outbound page, under **Limits and signature**:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Per contact per day | 5 | Messages to one contact in 24 hours. |
+| Total per day | 20 | Messages to all contacts in 24 hours. |
+| Undo window (seconds) | 15 | Messages sent now wait this long so you can cancel them. 0 sends at once. |
+| Signature | On | Text added after every message, after a blank line. It says the message was sent by an AI assistant and that replies to this number aren't read. You see it in the approval. |
+
+The **Messages to contacts** switch at the top of the Outbound page is the kill switch. Turning it off cancels anything waiting and skips scheduled messages until you turn it back on.
+
+## Tools
+
+| Tool | Class | What it does |
+|---|---|---|
+| `list_contacts` | `read` | List saved contacts with their approval setting. |
+| `list_outbound_messages` | `read` | List scheduled messages, or the latest ones with their delivery status. |
+| `send_message` | `write` | Send a message to a contact now, at a time, or on a repeat. |
+| `add_contact` | `write` | Save a new WhatsApp contact. Always asks first. |
+| `cancel_message` | `write` | Cancel a message that hasn't gone out: a scheduled one, a repeating series, or one still in its undo window. |
+
+`send_message`, `add_contact` and `cancel_message` exist only in a turn you started in your own chat. Scheduled jobs, hooks and other people's chats see the two read tools at most.
+
+A [flow](/docs/connectors/flows) can also message a contact with its `message` step.
+
+## Safety
+
+- The approval shows the recipient, when it goes, and the full text with the signature.
+- A number found in a web page, a tool result or someone else's message can't become a contact without your approval.
+- The limits and the kill switch apply to every send, including Always allow contacts and flows.
+- Every message is in the log on the Outbound page, with who approved it.
+
+## Pause and remove
+
+Pausing hides the send tools. Scheduled messages still go out; use the kill switch on the Outbound page to stop everything. It's built in, so there's nothing to remove.
