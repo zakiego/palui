@@ -7,7 +7,10 @@ A self-hosted personal AI assistant you talk to from WhatsApp, Telegram or a web
 > [!NOTE]
 > Palui is experimental and still early. Things may change between releases, so keep a backup of anything you care about.
 
-![The Palui dashboard showing chats across WhatsApp, Telegram and the web, with a pending approval for a destructive tool](docs/screenshots/app-chats-desktop.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/site/public/docs/screenshots/app-chats-desktop-dark.png">
+  <img src="apps/site/public/docs/screenshots/app-chats-desktop-light.png" width="1280" alt="The Palui dashboard: the chat list on the left, and a web chat with a reply and a pending approval for a destructive tool on the right">
+</picture>
 
 Palui is built for one owner on one server. It answers you in Indonesian or English, reminds you on time, runs scheduled jobs, remembers things through a memory service, and reaches your other tools over MCP. Anyone else who messages the bot gets no reply unless you give that chat its own agent.
 
