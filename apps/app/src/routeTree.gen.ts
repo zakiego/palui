@@ -31,6 +31,7 @@ import { Route as AppAgentsSlugRouteImport } from './routes/_app/agents_.$slug'
 import { Route as AppConnectorsIdRouteImport } from './routes/_app/connectors_.$id'
 import { Route as AppConnectorsNewRouteImport } from './routes/_app/connectors_.new'
 import { Route as AppFlowsIdRouteImport } from './routes/_app/flows_.$id'
+import { Route as AppProactiveIdRouteImport } from './routes/_app/proactive.$id'
 import { Route as AppActivityRunsIdRouteImport } from './routes/_app/activity_.runs.$id'
 
 const AppRoute = AppRouteImport.update({
@@ -142,6 +143,11 @@ const AppFlowsIdRoute = AppFlowsIdRouteImport.update({
   path: '/flows/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProactiveIdRoute = AppProactiveIdRouteImport.update({
+  id: '/proactive/$id',
+  path: '/proactive/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppActivityRunsIdRoute = AppActivityRunsIdRouteImport.update({
   id: '/activity_/runs/$id',
   path: '/activity/runs/$id',
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/connectors/$id': typeof AppConnectorsIdRoute
   '/connectors/new': typeof AppConnectorsNewRoute
   '/flows/$id': typeof AppFlowsIdRoute
+  '/proactive/$id': typeof AppProactiveIdRoute
   '/activity/runs/$id': typeof AppActivityRunsIdRoute
 }
 export interface FileRoutesByTo {
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/connectors/$id': typeof AppConnectorsIdRoute
   '/connectors/new': typeof AppConnectorsNewRoute
   '/flows/$id': typeof AppFlowsIdRoute
+  '/proactive/$id': typeof AppProactiveIdRoute
   '/activity/runs/$id': typeof AppActivityRunsIdRoute
 }
 export interface FileRoutesById {
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/_app/connectors_/$id': typeof AppConnectorsIdRoute
   '/_app/connectors_/new': typeof AppConnectorsNewRoute
   '/_app/flows_/$id': typeof AppFlowsIdRoute
+  '/_app/proactive/$id': typeof AppProactiveIdRoute
   '/_app/activity_/runs/$id': typeof AppActivityRunsIdRoute
 }
 export interface FileRouteTypes {
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/connectors/$id'
     | '/connectors/new'
     | '/flows/$id'
+    | '/proactive/$id'
     | '/activity/runs/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/connectors/$id'
     | '/connectors/new'
     | '/flows/$id'
+    | '/proactive/$id'
     | '/activity/runs/$id'
   id:
     | '__root__'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/_app/connectors_/$id'
     | '/_app/connectors_/new'
     | '/_app/flows_/$id'
+    | '/_app/proactive/$id'
     | '/_app/activity_/runs/$id'
   fileRoutesById: FileRoutesById
 }
@@ -461,6 +473,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFlowsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/proactive/$id': {
+      id: '/_app/proactive/$id'
+      path: '/proactive/$id'
+      fullPath: '/proactive/$id'
+      preLoaderRoute: typeof AppProactiveIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/activity_/runs/$id': {
       id: '/_app/activity_/runs/$id'
       path: '/activity/runs/$id'
@@ -490,6 +509,7 @@ interface AppRouteChildren {
   AppConnectorsIdRoute: typeof AppConnectorsIdRoute
   AppConnectorsNewRoute: typeof AppConnectorsNewRoute
   AppFlowsIdRoute: typeof AppFlowsIdRoute
+  AppProactiveIdRoute: typeof AppProactiveIdRoute
   AppActivityRunsIdRoute: typeof AppActivityRunsIdRoute
 }
 
@@ -512,6 +532,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConnectorsIdRoute: AppConnectorsIdRoute,
   AppConnectorsNewRoute: AppConnectorsNewRoute,
   AppFlowsIdRoute: AppFlowsIdRoute,
+  AppProactiveIdRoute: AppProactiveIdRoute,
   AppActivityRunsIdRoute: AppActivityRunsIdRoute,
 }
 

@@ -21,6 +21,7 @@ var want = map[string]string{
 	// proactive (agent page)
 	"getProactiveFn": "GET", "saveProactiveFn": "POST", "unmuteProactiveFn": "POST", "checkProactiveNowFn": "POST", "testProactiveFn": "POST",
 	"addProactiveNoteFn": "POST", "editProactiveNoteFn": "POST", "deleteProactiveNoteFn": "POST",
+	"getProactiveMessageFn": "GET", "updateProactiveItemFn": "POST",
 	// chat rules (agent page)
 	"getChatRulesFn": "GET", "setMemberRulesFn": "POST", "deleteChatRuleFn": "POST", "undoChatRuleChangeFn": "POST",
 	// attachments.ts
@@ -62,8 +63,8 @@ var want = map[string]string{
 var public = map[string]bool{"getSession": true, "getInvite": true, "acceptInvite": true}
 
 func TestEveryServerFunctionIsRegistered(t *testing.T) {
-	if len(want) != 110 {
-		t.Fatalf("the list has %d names, want 110", len(want))
+	if len(want) != 112 {
+		t.Fatalf("the list has %d names, want 112", len(want))
 	}
 	got := map[string]httpapi.Handler{}
 	for _, h := range httpapi.Handlers() {

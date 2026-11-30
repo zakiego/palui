@@ -159,7 +159,7 @@
    "last": ["<msg#2>","<chat#6>","<ses#3>","user","{\"text\":\"Kirim laporan mingguan ke tim Northwind, Kartika Pratama\"}","Kirim laporan mingguan ke tim Northwind, Kartika Pratama",null,null,null,"handled",null,null,1791773340000,null,1]
   },
   "nudges": {
-   "columns": ["id","agent_id","key","kind","subject","status","wake_at","sent_at","escalated_at","snapshot","reason","outbox_id","created_at","updated_at"],
+   "columns": ["id","agent_id","key","kind","subject","status","wake_at","sent_at","escalated_at","snapshot","reason","outbox_id","created_at","updated_at","owner_note"],
    "count": 0,
    "first": null,
    "last": null

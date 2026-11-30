@@ -124,3 +124,42 @@ export const testProactiveFn = withInput<{ agentId: string; prompt?: string }, P
 export const addProactiveNoteFn = withInput<{ agentId: string; text: string; days?: number }, ProactiveView>("addProactiveNoteFn", "POST")
 export const editProactiveNoteFn = withInput<{ agentId: string; noteId: string; text?: string; keep?: boolean }, ProactiveView>("editProactiveNoteFn", "POST")
 export const deleteProactiveNoteFn = withInput<{ agentId: string; noteId: string }, ProactiveView>("deleteProactiveNoteFn", "POST")
+
+// One proactive message's page (/proactive/<outboxId>), opened from the link
+// under the message: each item it carried, acted on by itself.
+export type ProactiveItemAction = "done" | "pause" | "cancel" | "reopen"
+
+export type ProactiveItem = {
+  id: string
+  subject: string
+  status: NudgeStatus
+  text: string
+  reason: string | null
+  ownerNote: string | null
+  sentAt: number | null
+  wakeAt: number | null
+  updatedAt: number
+}
+
+export type ProactiveMessageView = {
+  // null when the message is gone or isn't a proactive one.
+  message: {
+    id: string
+    text: string
+    channel: string
+    chatTitle: string
+    createdAt: number
+    sentAt: number | null
+    agent: { id: string; name: string; slug: string } | null
+  } | null
+  items: ProactiveItem[]
+  timezone: string
+}
+
+export const MAX_OWNER_NOTE_CHARS = 1000
+
+export const getProactiveMessageFn = withInput<{ id: string }, ProactiveMessageView>("getProactiveMessageFn", "GET")
+export const updateProactiveItemFn = withInput<
+  { id: string; action?: ProactiveItemAction; preset?: "1h" | "3h" | "tomorrow"; until?: number; note?: string },
+  ProactiveMessageView
+>("updateProactiveItemFn", "POST")

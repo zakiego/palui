@@ -71,6 +71,9 @@ type Options struct {
 	Models models.ModelHost
 	// Serial runs ticks and summaries at the end of Sweep, in order (tests).
 	Serial bool
+	// AppURL is the dashboard's base URL, for the message page link under
+	// each message; "" leaves the link out.
+	AppURL string
 }
 
 // Engine is the proactive scheduler extension.
@@ -466,8 +469,10 @@ func (e *Engine) deliver(r db.AgentProactive, list []db.Nudge, text string, now 
 		text = "…"
 	}
 	expires := now + OutboxTTLMs
+	id := outbox.NewID()
+	text = withLink(text, MessageURL(e.o.AppURL, id), Language(q), list)
 	err = q.Tx(func(tx db.Q) error {
-		row, err := outbox.Enqueue(tx, outbox.EnqueueInput{ChatID: chat.ID, Channel: chat.Channel, ConnectorID: chat.ConnectorID, Payload: db.OutboxPayload{Text: text, Format: "plain"}, Source: OutboxSourcePrefix + r.AgentID, ExpiresAt: &expires}, now)
+		row, err := outbox.Enqueue(tx, outbox.EnqueueInput{ID: id, ChatID: chat.ID, Channel: chat.Channel, ConnectorID: chat.ConnectorID, Payload: db.OutboxPayload{Text: text, Format: "plain"}, Source: OutboxSourcePrefix + r.AgentID, ExpiresAt: &expires}, now)
 		if err != nil {
 			return err
 		}
