@@ -109,13 +109,32 @@ type App struct {
 	served   chan struct{}
 }
 
+// seedTimezone makes PALUI_TZ the starting time zone when no one saved one.
+// A bad PALUI_TZ is logged, never fatal: the install stays on UTC.
+func (a *App) seedTimezone(d *db.DB, tz string) {
+	seeded, err := settings.SeedTimezone(d, tz, a.o.Clock())
+	if err != nil {
+		a.log.Warn("PALUI_TZ ignored", logx.Fields{"error": err})
+		return
+	}
+	if seeded {
+		a.log.Info("time zone set from PALUI_TZ", logx.Fields{"timezone": tz})
+	}
+}
+
+// NewLogger is the server's logger when Options.Log is nil. LOG_LEVEL sets
+// the lowest level it writes; unset or unknown means "info".
+func NewLogger(sink logx.Sink) *logx.Logger {
+	return logx.New(logx.Fields{"service": "palui"}, sink, "")
+}
+
 // Start brings the server up: database, runtime parts, HTTP listener (before
 // connectors start, so /health answers early), builtins, then the worker,
 // supervisor, engine and scheduler, then the deploy notice.
 func Start(o Options) (*App, error) {
 	log := o.Log
 	if log == nil {
-		log = logx.New(logx.Fields{"service": "palui"}, logx.StdoutSink(), logx.Info)
+		log = NewLogger(logx.StdoutSink())
 	}
 	if o.Clock == nil {
 		o.Clock = func() int64 { return time.Now().UnixMilli() }
@@ -148,6 +167,9 @@ func Start(o Options) (*App, error) {
 	if err != nil {
 		a.closeDB()
 		return nil, err
+	}
+	if schema.OK {
+		a.seedTimezone(d, cfg.DefaultTz)
 	}
 
 	// The runtime, unless a newer build migrated the database: then only
@@ -378,7 +400,7 @@ func Run(o Options, exit func(int)) int {
 	}
 	log := o.Log
 	if log == nil {
-		log = logx.New(logx.Fields{"service": "palui"}, logx.StdoutSink(), logx.Info)
+		log = NewLogger(logx.StdoutSink())
 		o.Log = log
 	}
 	sigs := o.Signals

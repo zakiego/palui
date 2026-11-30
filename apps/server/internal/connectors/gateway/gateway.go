@@ -1,5 +1,5 @@
-// Package gateway is the generic model gateway connector: any OpenAI- or
-// Anthropic-compatible endpoint (LiteLLM, OpenRouter, a self-hosted proxy),
+// Package gateway is the generic model gateway connector: any endpoint that
+// speaks the Anthropic Messages API (LiteLLM, a self-hosted proxy),
 // on the gateway runtime cliproxy shares. Several can be added; each instance
 // id ("gateway-<slug>") is what model roles point at.
 package gateway
@@ -20,7 +20,7 @@ var Manifest = connectors.Manifest{
 	Kind:     "model",
 	Name:     "Model gateway",
 	Icon:     "network",
-	Summary:  "Models from any OpenAI- or Anthropic-compatible endpoint.",
+	Summary:  "Models from any Anthropic-compatible endpoint.",
 	Multiple: true,
 	Setup: []connectors.SetupStep{
 		{Field: "baseUrl", Label: "Base URL", Placeholder: "https://llm.example.com", Help: "The address before /v1, like a LiteLLM or OpenRouter endpoint or your own proxy."},

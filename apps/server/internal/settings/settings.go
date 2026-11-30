@@ -48,8 +48,13 @@ type Budgets struct {
 }
 
 type FirstRun struct {
+	// Set by the web chat's first send. The checklist no longer reads it: "Say
+	// hi" waits for a reply.
 	SaidHi    bool `json:"saidHi"`
 	Dismissed bool `json:"dismissed"`
+	// A model connector passed its Test, which counts "Connect a model" done
+	// before the first turn.
+	ModelTested bool `json:"modelTested,omitempty"`
 }
 
 // Outbound is messages to contacts on the owner's behalf.
@@ -106,7 +111,7 @@ Jangan mengarang fakta. Kalau tidak tahu, bilang tidak tahu. Pakai tools kalau m
 Kalau sebuah tool tidak disetujui, jangan coba lagi tanpa ditanya.`
 
 // ShippedTimezone is the time zone a new install starts with, until the owner
-// picks one in Settings.
+// picks one in Settings or PALUI_TZ names another (SeedTimezone).
 const ShippedTimezone = "UTC"
 
 // DefaultTimezone is Defaults().Timezone. The tests pin it to Asia/Makassar
@@ -177,6 +182,31 @@ func readRow(q db.Q, key string) (db.RawJSON, bool, error) {
 func IsSet(q db.Q, key string) (bool, error) {
 	_, found, err := readRow(q, key)
 	return found, err
+}
+
+// SeedTimezone stores tz (PALUI_TZ) as the time zone setting when no one has
+// saved one yet, so a new install starts there. A time zone already saved,
+// from Settings or an earlier seed, always wins. An empty tz or the shipped
+// UTC writes nothing, and an invalid one is an error. It reports whether it
+// wrote the row.
+func SeedTimezone(q db.Q, tz string, now int64) (bool, error) {
+	tz = strx.Trim(tz)
+	if tz == "" || tz == ShippedTimezone {
+		return false, nil
+	}
+	if err := ValidateTimezone("PALUI_TZ", tz); err != nil {
+		return false, err
+	}
+	b, err := jsonx.Marshal(tz)
+	if err != nil {
+		return false, err
+	}
+	res, err := q.Exec("INSERT INTO settings (key, value, updated_at) VALUES ('timezone', ?, ?) ON CONFLICT (key) DO NOTHING", string(b), now)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // Get reads one setting into T (the type of that Settings field). A missing row

@@ -7,6 +7,7 @@ import (
 	"github.com/rivo/uniseg"
 
 	"github.com/zakiego/palui/apps/server/internal/attachments"
+	"github.com/zakiego/palui/apps/server/internal/chats"
 	"github.com/zakiego/palui/apps/server/internal/db"
 	"github.com/zakiego/palui/apps/server/internal/jsonx"
 	"github.com/zakiego/palui/apps/server/internal/strx"
@@ -203,8 +204,73 @@ type transcriptView struct {
 
 const transcriptLimit = 150
 
+// noticeSource is the outbox source of Palui's fixed texts ("Model lagi off",
+// command replies, retry holds): sent to the chat, never stored as messages.
+const noticeSource = "system"
+
+// transcriptNotices is the fixed texts the chat got in the same span as msgs
+// (oldest first): from the session's start, or from the oldest message shown
+// when the limit cut the list or a message predates the session. Only rows on
+// their way out or delivered: the web channel announces a send while the row
+// is still `sending`, so a refresh then already finds it.
+func transcriptNotices(q db.Q, chat db.Chat, msgs []db.Message) ([]transcriptMessage, error) {
+	since := int64(0)
+	if chat.SessionID != nil && *chat.SessionID != "" {
+		s, ok, err := chats.GetSession(q, *chat.SessionID)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			since = s.CreatedAt
+		}
+	}
+	if len(msgs) > 0 && (len(msgs) == transcriptLimit || msgs[0].CreatedAt < since) {
+		since = msgs[0].CreatedAt
+	}
+	rows, err := q.Query("select "+db.OutboxCols+` from "outbox" where "outbox"."chat_id" = ? and "outbox"."source" = ? and "outbox"."status" in (?, ?) and "outbox"."created_at" >= ? order by "outbox"."created_at" desc, "outbox"."id" desc limit ?`,
+		chat.ID, noticeSource, "sending", "sent", since, transcriptLimit)
+	sent, err := db.All(rows, err, db.ScanOutbox)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]transcriptMessage, 0, len(sent))
+	for i := len(sent) - 1; i >= 0; i-- {
+		o := sent[i]
+		if o.Payload.Text == "" {
+			continue
+		}
+		// Delivered, so "handled" like a sent reply.
+		out = append(out, transcriptMessage{ID: o.ID, Role: "system", Text: o.Payload.Text, Status: "handled", CreatedAt: o.CreatedAt, Tools: []toolCallView{}, Media: []sentMediaView{}})
+	}
+	return out, nil
+}
+
+// mergeNotices puts the notices between the messages by time (a notice after
+// the message it answers at the same millisecond), keeping the newest
+// transcriptLimit items.
+func mergeNotices(items, notices []transcriptMessage) []transcriptMessage {
+	if len(notices) == 0 {
+		return items
+	}
+	out := make([]transcriptMessage, 0, len(items)+len(notices))
+	i, j := 0, 0
+	for i < len(items) || j < len(notices) {
+		if j == len(notices) || (i < len(items) && items[i].CreatedAt <= notices[j].CreatedAt) {
+			out = append(out, items[i])
+			i++
+		} else {
+			out = append(out, notices[j])
+			j++
+		}
+	}
+	if len(out) > transcriptLimit {
+		out = out[len(out)-transcriptLimit:]
+	}
+	return out
+}
+
 // transcript is the chat's current session (or all of it when it has none),
-// at most 150 messages, oldest first. nil when the chat doesn't exist.
+// at most 150 messages and fixed notices, oldest first. nil when the chat doesn't exist.
 func transcript(q db.Q, chatID string) (*transcriptView, error) {
 	chat, ok, err := db.One(q.QueryRow("select "+db.ChatCols+` from "chats" where "chats"."id" = ?`, chatID), db.ScanChat)
 	if err != nil || !ok {
@@ -299,6 +365,11 @@ func transcript(q db.Q, chatID string) (*transcriptView, error) {
 		}
 		items = append(items, transcriptMessage{ID: m.ID, Role: m.Role, Source: source, Sender: sender, Text: m.Text, Status: m.Status, CreatedAt: m.CreatedAt, Tools: tools, Media: media})
 	}
+	notices, err := transcriptNotices(q, chat, msgs)
+	if err != nil {
+		return nil, err
+	}
+	items = mergeNotices(items, notices)
 	rows, err = q.Query("select "+db.ApprovalCols+` from "pending_approvals" where ("pending_approvals"."chat_id" = ? and "pending_approvals"."status" = ?) order by "pending_approvals"."created_at" asc`, chatID, "pending")
 	pending, err := db.All(rows, err, db.ScanApproval)
 	if err != nil {

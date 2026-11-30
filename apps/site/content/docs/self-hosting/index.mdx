@@ -97,9 +97,11 @@ Optional. The image already sets the first four, so change them only when you ru
 | `DATA_DIR` | Where `palui.db`, WhatsApp sessions and backups live. `/data` in the image, `./data` otherwise. |
 | `HOST`, `PORT` | The listen address. `0.0.0.0` and `3000` by default. |
 | `NODE_ENV` | `production` (set in the image) makes a `MASTER_KEY` of at least 32 characters required and turns dev fixtures off. |
+| `PALUI_TZ` | The time zone a new install starts in, an IANA name like `Asia/Makassar`. `UTC` when unset. The first start saves it as the time zone setting, so later you change it in Settings, General, and a time zone you already saved there is never replaced. An invalid name is logged and ignored. |
 | `PALUI_WEB_DIR` | Serve the dashboard from a directory instead of the build inside the binary. |
 | `PALUI_NO_RUNTIME` | `1` serves the dashboard and API with no channels, scheduler or outbox. |
 | `PALUI_PROD_TOKEN_HASHES` | For development. Comma-separated SHA-256 hashes (hex) of your production Telegram bot tokens. A dev server refuses a bot whose token matches one. |
+| `LOG_LEVEL` | The lowest log level written to stdout: `debug`, `info`, `warn` or `error`. Unset or unknown means `info`. Set `debug` while you chase a problem, then remove it. |
 
 <Callout type="warn" title="Keep a copy of MASTER_KEY">
   Store `MASTER_KEY` in your password manager. Every connector secret is encrypted with it. If you lose it, a restored backup can't decrypt any API key or bot token, and you'll have to enter them all again.

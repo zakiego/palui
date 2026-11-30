@@ -8,7 +8,7 @@ export default defineManifest({
   kind: "model",
   name: "Model gateway",
   icon: "network",
-  summary: "Models from any OpenAI- or Anthropic-compatible endpoint.",
+  summary: "Models from any Anthropic-compatible endpoint.",
   multiple: true,
   config: z.object({
     baseUrl: z.string().url(),

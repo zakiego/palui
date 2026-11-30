@@ -88,17 +88,17 @@ The wizard waits with a live status line until your `/start` arrives. From then 
 
 Send "hi" (or "halo") to your bot on Telegram. Or skip the phone: open Chats in the dashboard and use the [Palui (web)](/docs/connectors/web-chat) chat.
 
-Try a [reminder](/docs/concepts/reminders) next: "remind me to drink water in 10 minutes" (or "ingetin minum air 10 menit lagi"). The reply echoes the time it understood. Set your time zone before the first reminder: Settings, General, Time zone. A new install uses UTC.
+Try a [reminder](/docs/concepts/reminders) next: "remind me to drink water in 10 minutes" (or "ingetin minum air 10 menit lagi"). The reply echoes the time it understood. Set your time zone before the first reminder: Settings, General, Time zone. A new install uses UTC, or `PALUI_TZ` if you set it.
 
-No reply? Open Activity, Runs. A failed run names the cause, usually a model connector that can't be reached or a role that points at a model your provider doesn't serve. In the web chat, Palui's own short notices (like the one when no model is on) don't show, so check Activity there too.
+No reply? Open Activity, Runs. A failed run names the cause, usually a model connector that can't be reached or a role that points at a model your provider doesn't serve. Palui's own short notices (like the one when no model is on) show in the chat too.
 
 Palui's own messages are casual Indonesian by default. It answers in English when you write English.
 
 </Step>
 </Steps>
 
-The Home page keeps a first-run checklist until every step is done: a passkey, a model, a channel (Telegram or WhatsApp, the web chat doesn't count), a first message, then optional recall and MCP. Done on the model row means the connector started, so press Test on it too.
+The Home page keeps a first-run checklist until every step is done: a passkey, a model, a channel, a first message, then optional recall and MCP. The model step is done once its Test passes or it answers a turn, not when it only says On. The web chat counts as a channel, so you can skip the phone. Say hi is done once Palui replies, not when you send.
 
-<Screenshot name="app-home-checklist-desktop" alt="The Home page on a new install: the Get Palui running checklist with its six steps, none done yet" />
+<Screenshot name="app-home-checklist-desktop" alt="The Home page on a new install: the Get Palui running checklist with its six steps" />
 
 Next: add [memory](/docs/connectors/recall), [MCP servers](/docs/connectors/mcp) or [WhatsApp](/docs/connectors/whatsapp), learn the [chat commands](/docs/chat-commands), and take the [dashboard tour](/docs/dashboard).

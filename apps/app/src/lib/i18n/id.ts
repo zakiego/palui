@@ -124,6 +124,7 @@ export const id: Record<Key, string> = {
   "chats.denied": "Ditolak. Palui nggak akan menjalankannya.",
   "chats.noResult": "Belum ada hasil.",
   "chats.webhookEvent": "Event webhook",
+  "chats.notice": "Pemberitahuan Palui",
   "chats.sentMedia": "File terkirim",
   "chats.media.image": "Gambar",
   "chats.media.video": "Video",

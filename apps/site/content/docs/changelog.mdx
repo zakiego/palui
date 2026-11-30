@@ -20,6 +20,7 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 
 - Added: the agent reads PDFs up to 10 MB, sent with the message or in the message it replies to. ([#61](https://github.com/zakiego/palui/pull/61))
 - Fixed: groups that answer only mentions reuse the cached chat history instead of rewriting it every turn. ([#63](https://github.com/zakiego/palui/pull/63))
+- Fixed: the web chat and every Chats transcript show Palui's own notices, like "Model lagi off", after a reload too. ([#82](https://github.com/zakiego/palui/pull/82))
 
 ### Agents
 
@@ -30,12 +31,19 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 ### Tools
 
 - Added: `fetch_page` takes `find` and returns only matching lines, so long pages and long lists cost far fewer tokens. ([#65](https://github.com/zakiego/palui/pull/65))
+- Fixed: The Model gateway card says Anthropic-compatible endpoint, no longer OpenAI, matching what works today. ([#84](https://github.com/zakiego/palui/pull/84))
+
+### Dashboard
+
+- Fixed: The Home checklist counts a model after a passed Test or a turn, says hi after a reply, and counts the web chat. ([#88](https://github.com/zakiego/palui/pull/88))
 
 ### Self-hosting
 
 - Fixed: the server prunes old history daily: message media after 14 days, tool call details after 30, events after 90. ([#85](https://github.com/zakiego/palui/pull/85))
 - Fixed: the Docker image builds again on Node 26, which no longer ships corepack. ([#66](https://github.com/zakiego/palui/pull/66))
 - Changed: `env.example` leaves `MASTER_KEY` empty, so a forgotten key stops the server instead of using a placeholder. ([#69](https://github.com/zakiego/palui/pull/69))
+- Fixed: `LOG_LEVEL` works again, so `LOG_LEVEL=debug` shows debug logs. ([#81](https://github.com/zakiego/palui/pull/81))
+- Fixed: `PALUI_TZ` sets the time zone a new install starts in, without replacing one saved in Settings. ([#83](https://github.com/zakiego/palui/pull/83))
 
 ### Site
 
