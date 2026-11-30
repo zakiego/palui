@@ -42,6 +42,7 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <section className="lp-wrap lp-hero">
+        <p className="lp-experimental">Experimental</p>
         <div className="lp-intro">
           <h1 className="lp-h1">
             {HEADLINE.map((word, i) => (
