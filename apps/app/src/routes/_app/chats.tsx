@@ -336,7 +336,7 @@ function TranscriptPane({ transcript, isWeb }: { transcript: Transcript; isWeb: 
               <MessageScrollerItem key={m.id}>
                 {m.role === "assistant" && m.tools.length > 0 && <ToolTrace className="mb-2" tools={m.tools.map((x) => ({ id: x.id, tool: x.tool, class: x.class, status: x.status as LiveTool["status"], ms: x.ms ?? undefined, preview: x.result ?? undefined, args: x.args }))} />}
                 {m.role === "assistant" && m.media?.length > 0 && <SentMedia className="mb-2" media={m.media} />}
-                {m.role === "system" ? <ChatNotice text={m.text} at={m.createdAt} /> : <ChatMessage role={m.role} source={m.source} sender={m.sender} text={m.text} at={m.createdAt} />}
+                {m.role === "system" ? <ChatNotice text={m.text} kind={m.source === "hook" ? null : m.source} format={m.format} at={m.createdAt} /> : <ChatMessage role={m.role} source={m.source === "hook" ? "hook" : null} sender={m.sender} text={m.text} at={m.createdAt} />}
               </MessageScrollerItem>
             ))}
             {optimistic.map((text, i) => (

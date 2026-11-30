@@ -3,12 +3,18 @@
 // link only gets an http(s) or mailto href, opened in a new tab with
 // rel="noopener noreferrer".
 import * as React from "react"
-import { parseMarkdown, type Block, type Inline } from "@/lib/markdown"
+import { parseMarkdown, parsePlain, type Block, type Inline } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
 
 export function Markdown({ text, className }: { text: string; className?: string }) {
   const blocks = React.useMemo(() => parseMarkdown(text), [text])
   return <div className={cn("flex min-w-0 flex-col gap-2 break-words", className)}>{blocks.map((b, i) => renderBlock(b, i))}</div>
+}
+
+// Text sent as plain: literal, with its line breaks, and only bare URLs linked.
+export function PlainText({ text, className }: { text: string; className?: string }) {
+  const nodes = React.useMemo(() => parsePlain(text), [text])
+  return <p className={cn("min-w-0 break-words whitespace-pre-wrap", className)}>{renderInline(nodes)}</p>
 }
 
 function renderBlock(b: Block, key: number): React.ReactNode {

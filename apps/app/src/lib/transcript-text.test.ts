@@ -42,9 +42,13 @@ describe("transcriptToMarkdown", () => {
       messages: [
         { role: "user", text: "halo", createdAt: 0, tools: [] },
         { role: "system", text: "Model lagi off. Nyalakan: `/connectors on cliproxy`", createdAt: 1000, tools: [] },
+        { role: "system", source: "reminder", text: "⏰ minum air", createdAt: 2000, tools: [] },
+        { role: "system", source: "proactive", text: "Bu Ani nunggu balasan", createdAt: 3000, tools: [] },
       ],
     })
     expect(md).toContain("## Palui notice (1970-01-01T00:00:01.000Z)\n\nModel lagi off. Nyalakan: `/connectors on cliproxy`\n")
+    expect(md).toContain("## Reminder (1970-01-01T00:00:02.000Z)\n\n⏰ minum air\n")
+    expect(md).toContain("## Proactive message (1970-01-01T00:00:03.000Z)\n\nBu Ani nunggu balasan\n")
   })
 
   it("handles an empty chat", () => {
