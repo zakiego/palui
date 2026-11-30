@@ -37,7 +37,7 @@ export function ClampText({ text, lines = 2, className, children }: { text: stri
         <button
           type="button"
           aria-expanded={open}
-          className="mt-0.5 block min-h-6 cursor-pointer rounded-sm text-caption font-medium text-foreground underline decoration-from-font underline-offset-2 outline-none hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="mt-0.5 block w-fit min-h-6 cursor-pointer rounded-sm text-caption font-medium text-foreground underline decoration-from-font underline-offset-2 outline-none hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() => setOpen((o) => !o)}
         >
           {open ? t("common.showLess") : t("common.showMore")}
