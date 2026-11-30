@@ -23,7 +23,7 @@ The name comes from Si Palui, a folk comic character from South Kalimantan.
 - Flows: multi-step automations Palui builds from chat, started by a schedule, a chat command, a webhook or a changed value, with every run logged step by step.
 - Agents: give a group or another person's chat its own persona, tools and memory, with watches that report back once something happens and proactive messages on a timer.
 - Any Streamable HTTP MCP server as a tool source, with per-tool on/off. Palui is also an MCP server itself, with personal tokens and OAuth.
-- Model providers with a configurable base URL (Anthropic Messages and OpenAI-compatible), swappable from the dashboard.
+- Model providers with a configurable base URL that speak the Anthropic Messages API (`/v1/messages`), swappable from the dashboard.
 - Built-in connectors for notes, contacts and outbound messages, web fetch and search, file attachments, Google Calendar, an HTTP API caller, a network printer, and inbound webhooks.
 - Safety rails enforced by the runtime, not the prompt. Every tool is classed `read`, `write` or `destructive` (unclassified means destructive). Destructive tools always ask you first. After a turn reads untrusted content, writes need approval too.
 - Secrets encrypted at rest with AES-256-GCM, and shown masked in the dashboard.
