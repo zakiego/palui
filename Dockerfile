@@ -16,7 +16,9 @@
 # --- 1. dashboard ------------------------------------------------------------
 FROM node:26-bookworm-slim AS dashboard
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+# Node 25 and later don't bundle corepack, so it comes from npm. It then
+# runs the pnpm that packageManager in package.json pins.
+RUN npm install -g corepack@0.36.0 && corepack enable
 WORKDIR /repo
 # Every workspace manifest, so the shared lockfile matches; nothing else yet,
 # so this layer stays cached until dependencies change. Only @palui/app's own
