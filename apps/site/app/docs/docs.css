@@ -390,6 +390,26 @@
   overflow-wrap: break-word;
 }
 
+/* Screenshots: <Screenshot> renders both themes; show the one that matches
+   the .dark class Fumadocs puts on <html>. */
+#nd-page .docs-shot {
+  margin: 1.5rem 0;
+}
+#nd-page .docs-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--docs-line);
+  border-radius: 12px;
+}
+#nd-page .docs-shot-dark,
+:root.dark #nd-page .docs-shot-light {
+  display: none;
+}
+:root.dark #nd-page .docs-shot-dark {
+  display: block;
+}
+
 /* Code blocks: the fill step, a white-at-5% hairline, radius 8, Geist Mono
    13/21. The copy button fades in on hover. */
 #nd-page figure.shiki {

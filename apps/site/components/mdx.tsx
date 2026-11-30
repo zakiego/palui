@@ -3,6 +3,7 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs"
 import defaultMdxComponents from "fumadocs-ui/mdx"
 import type { MDXComponents } from "mdx/types"
 import { Callout } from "@/components/docs/callout"
+import { Screenshot } from "@/components/docs/screenshot"
 import {
   ApprovalDiagram,
   ArchitectureDiagram,
@@ -22,6 +23,7 @@ export function getMDXComponents(components?: MDXComponents) {
     EdgeRoutingDiagram,
     MessageFlowDiagram,
     ConnectorStatesDiagram,
+    Screenshot,
     Step,
     Steps,
     Tab,
