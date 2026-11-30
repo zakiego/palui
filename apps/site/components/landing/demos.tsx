@@ -265,11 +265,11 @@ export function ConnectorsDemo() {
 }
 
 /* ----------------------------------------------------------- terminal */
-// The command that starts it, typed out, then both containers healthy, then
+// The command that starts it, typed out, then the container healthy, then
 // the command that makes you its owner. Both are from the getting started page.
 
 const COMMAND = "docker compose up -d --build --wait"
-const CONTAINERS = ["palui-app-1", "palui-runtime-1"]
+const CONTAINERS = ["palui-app-1"]
 const INVITE = "docker compose exec app palui owner invite"
 // Beats: the command typed, one per container, the invite typed, a hold, a clear.
 const TERMINAL_WAITS = [typeTime(COMMAND) + 350, ...CONTAINERS.map(() => 520), typeTime(INVITE) + 350, 3000, 320]
@@ -283,7 +283,7 @@ export function TerminalDemo() {
   const clearing = step === TERMINAL_WAITS.length - 1
 
   return (
-    <div className="lp-inset lp-term" ref={player.ref} role="img" aria-label="A terminal. The command docker compose up starts Palui, both of its containers report healthy, and a second command makes the owner's invite link.">
+    <div className="lp-inset lp-term" ref={player.ref} role="img" aria-label="A terminal. The command docker compose up starts Palui, its container reports healthy, and a second command makes the owner's invite link.">
       <div className="lp-term-body" data-clearing={clearing ? "" : undefined}>
         <p className="lp-term-line">
           <span className="lp-term-prompt">$</span>
