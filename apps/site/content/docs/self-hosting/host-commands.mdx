@@ -7,11 +7,11 @@ Palui's containers can't run programs on the machine Docker runs on. The host br
 
 Nothing runs that isn't in the allowlist. Commands run without a shell, so pipes, `;` and `$(...)` are plain text. The model can only fill in the params you declare, and each value is checked against an enum or a pattern. If you want Palui to run anything at all, there's an opt-in [escape hatch](#allow-any-command-dangerous).
 
-The installer uses launchd, so it's macOS only. The bridge itself runs anywhere Node 24 does.
+The installer uses launchd, so it's macOS only. The bridge itself runs anywhere Node 24 does: see [Without launchd](#without-launchd) for Linux.
 
 ## Install
 
-On the Docker host, from a checkout of the repository:
+On the Docker host, from a checkout of the repository. You need Node 24 or newer and pnpm, and `pnpm install` already run in the checkout:
 
 ```bash
 ops/install-host-bridge.sh
@@ -27,11 +27,28 @@ The bridge listens on loopback only. Docker Desktop and OrbStack route `host.doc
 
 The LaunchAgent pins the `node` binary the script found. Rerun the script after upgrading Node, or after removing that version with nvm.
 
+## Without launchd
+
+On Linux, or if you'd rather run it yourself, build and start the bridge by hand. You need Node 24 or newer and pnpm.
+
+```bash
+pnpm install
+pnpm --filter @palui/host-bridge build
+node apps/host-bridge/dist/index.mjs init     # writes ~/.config/palui/host-bridge.json and prints the token
+node apps/host-bridge/dist/index.mjs serve
+```
+
+Keep `serve` running with your service manager, for example a systemd user unit. `check` validates the config and lists the tools, and `status` tells you whether it's up. Pass `--config <path>` to any of them to use another file, or set `PALUI_HOST_BRIDGE_CONFIG`.
+
+On Linux, `host.docker.internal` is the Docker bridge address, not the host's loopback, so a bridge on `127.0.0.1` isn't reachable from the container. Set `host` in the config to the bridge address (often `172.17.0.1`) and keep your firewall closed to the outside.
+
 ## Connect it in Palui
 
 1. On the Connectors page, choose Add connector, then MCP server, then the Host commands preset. The URL is `http://host.docker.internal:4893/mcp`.
 2. Paste the token and press Connect.
 3. Press Load tools. Check the class of each tool, then press Save tool settings. Until you save, Palui treats every tool as destructive and asks before each call.
+
+<Screenshot name="app-mcp-tools-desktop" alt="An MCP connector's page: each tool with its class and a switch" />
 
 The preset leaves the "External server" switch off, which means trust is `own`. That fits when every command only reports on your own machine. Turn the switch on if any command returns text written by someone else, like `curl`, mail or web server logs. Then that text [taints the turn](/docs/concepts/taint-rule), and write tools ask first.
 
@@ -63,8 +80,8 @@ Each entry in `commands` becomes one tool:
 
 | Field | Notes |
 |---|---|
-| `name` | The tool name: lowercase letters, digits and `_`. Palui calls it `mcp-<slug>__<name>`. |
-| `title` | What you see in the tool table, the chat transcript and approval prompts. Say what it does and where, especially for write and destructive commands. Default: `Host: <name>`. |
+| `name` | The tool name: lowercase letters, digits and `_`, starting with a letter, at most 48 characters. Palui calls it `mcp-<slug>__<name>`. |
+| `title` | What you see in the tool table, the chat transcript and approval prompts. Say what it does and where, especially for write and destructive commands. At most 80 characters. Default: `Host: <name>`. |
 | `description` | What the model reads to decide when to call it. |
 | `class` | `read`, `write` or `destructive`. It prefills the tool's class in Palui. See [Tool classes](/docs/concepts/tool-classes). |
 | `command` | An absolute path (or `~/...`). Bare names are refused, since launchd's `PATH` is minimal. |
@@ -74,6 +91,7 @@ Each entry in `commands` becomes one tool:
 | `timeoutMs` | Default 30 s, at most 10 min. The bridge kills the whole process group when it runs out. |
 | `maxOutputBytes` | Default 16 KB per stream. Longer output keeps its first and last half, since errors are usually at the end. |
 | `okExitCodes` | Exit codes that count as success. Default `[0]`. Use `[0, 1]` for `grep`, which exits 1 when nothing matches. |
+| `host`, `port` | Top level, where the bridge listens. Default `127.0.0.1` and `4893`. On Linux, set `host` to the Docker bridge address. |
 | `note` | Free text for yourself, since JSON has no comments. Allowed on the file, each command and each param. |
 
 Each param can also set:

@@ -17,6 +17,8 @@ To pin a release instead, check out its tag in place of `git pull`, for example 
 
 `scripts/pre-deploy.sh` snapshots the database to `/data/backups/pre-deploy-<UTC>.db.gz` and keeps the newest 3. `--wait` makes Compose wait until the service is healthy, so the command fails if the new version doesn't come up.
 
+`scripts/pre-deploy.sh` needs bash and Docker. With Node on the host it also stamps the commit into the image. Without Node it prints a warning and carries on. On Linux the launchd backup step is skipped.
+
 The server runs database migrations on start. On a schema it doesn't know (a newer version migrated it) it keeps the runtime off and `/health` answers 503 with `db_newer_than_app`.
 
 ## Nothing is lost during a deploy
