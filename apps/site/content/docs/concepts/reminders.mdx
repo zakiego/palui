@@ -26,15 +26,7 @@ Besok, Rabu 11 Nov, 09.00 WITA
 
 ## Tools
 
-The [Reminders connector](/docs/connectors/reminders) gives the model five tools:
-
-| Tool | What it does |
-|---|---|
-| `set_reminder` | Create a reminder |
-| `list_reminders` | List reminders |
-| `update_reminder` | Change a reminder |
-| `cancel_reminder` | Cancel a reminder |
-| `snooze_reminder` | Snooze a reminder |
+The model sets and changes reminders with the five tools of the [Reminders connector](/docs/connectors/reminders#tools).
 
 ## Time zones and recurrence
 
@@ -56,10 +48,7 @@ Bayar listrik (telat, harusnya 09.00)
 
 ## Done and snooze
 
-Each reminder offers Done and Snooze for 10m, 1h or tomorrow 09.00.
-
-- Telegram: inline buttons under the reminder.
-- WhatsApp: reply to the reminder (quote it) with "done" or "tunda 1j" (snooze 1 hour).
+Each reminder offers Done and Snooze for 10m, 1h or tomorrow 09.00: buttons on Telegram, a quoted reply on WhatsApp. See [Reminder replies](/docs/chat-commands#reminder-replies).
 
 ## Plain and smart reminders
 
@@ -67,6 +56,4 @@ A plain reminder never calls the model. It sends its text at the due time, so it
 
 A smart reminder runs a prompt at fire time instead, for example "check the weather and tell me whether to bring an umbrella". It needs a model connector that's on.
 
-## Pausing the Reminders connector
-
-Pausing it hides the reminder tools from the model. Reminders you've already set still fire. The card says so.
+Pausing the Reminders connector hides its tools but doesn't stop reminders you've set. See [Pause and remove](/docs/connectors/reminders#pause-and-remove).

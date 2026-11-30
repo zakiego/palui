@@ -38,13 +38,7 @@ Because the pending approval lives in the database, it survives a restart or a d
 
 ## Answering
 
-| Where | Approve | Deny |
-|---|---|---|
-| Telegram | The approve button | The deny button |
-| WhatsApp | Reply `ya` (yes) | Reply `batal` (cancel) |
-| Dashboard | Approve on the Chats page | Deny on the Chats page |
-
-The answer is matched by the router before the model sees anything. A "ya" that answers an approval isn't sent to the model as a message.
+Answer with the buttons on Telegram or the Chats page, or reply `ya` (yes) or `batal` (cancel) on WhatsApp. The router matches the answer before the model sees anything. See [Approval answers](/docs/chat-commands#approval-answers).
 
 ## Expiry
 
