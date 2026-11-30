@@ -70,6 +70,7 @@ Two settings are required. `env.example` lists the rest. Every other credential 
 |---|---|---|---|
 | `MASTER_KEY` | In production | dev-only key | Encrypts every connector secret. At least 32 characters. Back it up: a restored database can't be decrypted without it |
 | `APP_URL` | Yes | `http://localhost:4890`, the dev dashboard | The address you open the dashboard at, used for cookies, the passkey domain and invite links. HTTPS on a host name, or `http://localhost:4802` for a local try |
+| `PALUI_TZ` | No | `UTC` | Time zone a new install starts in, an IANA name like `Asia/Makassar`. Once saved, change it in Settings > General |
 | `PALUI_PROD_TOKEN_HASHES` | No | empty | For development: SHA-256 hashes (hex) of production Telegram bot tokens a dev server must refuse |
 | `DATA_DIR` | No | `./data` (`/data` in the image) | Where `palui.db`, WhatsApp sessions and backups live |
 | `HOST`, `PORT` | No | `0.0.0.0`, `3000` in the image | Listen address |
