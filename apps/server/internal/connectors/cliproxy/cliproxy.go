@@ -56,6 +56,9 @@ var Manifest = connectors.Manifest{
 	Setup: []connectors.SetupStep{
 		{Field: "baseUrl", Label: "Base URL", Placeholder: "http://host.docker.internal:8317", Optional: true},
 		{Field: "apiKey", Label: "API key", Secret: true, Help: "Copy a key from the api-keys list in CLIProxyAPI's config file."},
+		{Field: "protocols.default", Label: "Protocol for the default role", Optional: true, Help: "anthropic calls /v1/messages, openai calls /v1/chat/completions. Pick the one the endpoint speaks for this role's models."},
+		{Field: "protocols.fast", Label: "Protocol for the fast role", Optional: true},
+		{Field: "protocols.vision", Label: "Protocol for the vision role", Optional: true},
 	},
 	Docs:         &connectors.Docs{Commands: []string{"/connectors on cliproxy", "/connectors off cliproxy"}},
 	SecretFields: kit.SecretNames(SecretZod),

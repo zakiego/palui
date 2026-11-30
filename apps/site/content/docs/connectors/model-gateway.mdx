@@ -1,24 +1,24 @@
 ---
 title: Model gateway
-description: Use any endpoint that speaks the Anthropic Messages API as a model provider, like a LiteLLM proxy or your own. Add as many as you need.
+description: Use any endpoint that speaks the Anthropic Messages API or OpenAI chat completions as a model provider, like LiteLLM, OpenRouter or your own proxy. Add as many as you need.
 ---
 
-Kind: `model`. A model gateway is any endpoint that speaks the Anthropic Messages API (`/v1/messages`), for example a [LiteLLM](https://docs.litellm.ai/) proxy with its Anthropic endpoint, or a proxy you run yourself. An endpoint that only speaks the OpenAI format (`/v1/chat/completions`) doesn't work today. You can add several. Each one gets its own id, like `gateway-litellm`, and each can sit in any role's failover chain.
+Kind: `model`. A model gateway is any endpoint that speaks the Anthropic Messages API (`/v1/messages`) or OpenAI chat completions (`/v1/chat/completions`), for example a [LiteLLM](https://docs.litellm.ai/) proxy, OpenRouter, or a proxy you run yourself. It uses the Anthropic format unless you change a role's protocol. You can add several. Each one gets its own id, like `gateway-litellm`, and each can sit in any role's failover chain.
 
 ## Connect
 
 1. On the Connectors page, add a Model gateway and give it a name. The name becomes part of its id.
 2. Enter the base URL: the address before `/v1`, like `https://llm.example.com` or `http://litellm:4000`.
-3. Paste the API key and press **Connect**.
+3. Paste the API key. If the endpoint only speaks the OpenAI format, open **More settings** and set each role's protocol to `openai`. Then press **Connect**.
 4. Once it says On, press **Test**. On only means it started, Test is what calls the endpoint: `GET /v1/models`, then a 1-token call for each role this gateway serves.
 
 ## Settings
 
 | Field | Default | Notes |
 |---|---|---|
-| Base URL | | Required. Palui adds `/v1/models` and `/v1/messages`. |
+| Base URL | | Required. Palui adds `/v1/models`, and `/v1/messages` or `/v1/chat/completions` depending on the protocol. |
 | API key | | Secret. Write-only, shown masked. Sent as `Authorization: Bearer` and as `x-api-key`. |
-| Protocol | `anthropic` | Not in the dashboard form, and `palui connectors connect --set` only takes plain text values, so it can't set it either. Palui calls `/v1/messages` (the Anthropic format) for every role. |
+| Protocol for the default, fast and vision role | `anthropic` | One per role, under **More settings** until the first connect. `anthropic` calls `/v1/messages`, `openai` calls `/v1/chat/completions`. Pick what the endpoint speaks for that role's models. |
 
 ## Roles and failover
 

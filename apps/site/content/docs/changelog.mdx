@@ -25,6 +25,7 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 
 ### Agents
 
+- Added: CLIProxyAPI and Model gateway pick a protocol per role in their forms, so OpenAI-only endpoints work. ([#86](https://github.com/zakiego/palui/pull/86))
 - Added: Proactive messages link to a page where you mark each item done, pause or cancel it, or add a note the agent reads next time. Adds a migration. ([#62](https://github.com/zakiego/palui/pull/62))
 - Fixed: a new install whose first model connector is a Model gateway now answers, with roles pointed at it automatically. ([#80](https://github.com/zakiego/palui/pull/80))
 - Fixed: the "model is off" chat notice names your own connector, or links to Settings > Models. ([#80](https://github.com/zakiego/palui/pull/80))
@@ -32,7 +33,6 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 ### Tools
 
 - Added: `fetch_page` takes `find` and returns only matching lines, so long pages and long lists cost far fewer tokens. ([#65](https://github.com/zakiego/palui/pull/65))
-- Fixed: The Model gateway card says Anthropic-compatible endpoint, no longer OpenAI, matching what works today. ([#84](https://github.com/zakiego/palui/pull/84))
 
 ### Dashboard
 

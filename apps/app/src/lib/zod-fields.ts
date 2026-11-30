@@ -44,6 +44,43 @@ export function configShape(m: Pick<ConnectorManifest, "config">): Record<string
   return shape ?? {}
 }
 
+// The schema behind a setup field. A dotted field ("protocols.default") is a
+// key inside an object field, reached through its optional/default wrappers.
+export function configField(m: Pick<ConnectorManifest, "config">, field: string): z.ZodType | undefined {
+  const [head, ...rest] = field.split(".")
+  let s: z.ZodType | undefined = configShape(m)[head]
+  for (const key of rest) {
+    for (let i = 0; s && i < 5; i++) {
+      const d = defOf(s)
+      if (d.type !== "optional" && d.type !== "nullable" && d.type !== "default") break
+      s = d.innerType
+    }
+    s = s ? (s as unknown as { shape?: Record<string, z.ZodType> }).shape?.[key] : undefined
+  }
+  return s
+}
+
+function getPath(obj: Record<string, unknown>, field: string): unknown {
+  let v: unknown = obj
+  for (const key of field.split(".")) {
+    if (v === null || typeof v !== "object") return undefined
+    v = (v as Record<string, unknown>)[key]
+  }
+  return v
+}
+
+// Sets a dotted field, making the objects on the way. The server replaces a
+// top-level key whole, so every step under it has to be in the payload.
+function setPath(obj: Record<string, unknown>, field: string, value: unknown) {
+  const keys = field.split(".")
+  let o = obj
+  for (const key of keys.slice(0, -1)) {
+    if (o[key] === null || typeof o[key] !== "object") o[key] = {}
+    o = o[key] as Record<string, unknown>
+  }
+  o[keys[keys.length - 1]] = value
+}
+
 export type FieldStep = Extract<SetupStep, { field: string }>
 export type WizardField = FieldInfo & { secret: boolean }
 export type WizardValues = Record<string, string | boolean>
@@ -53,7 +90,7 @@ export type WizardValues = Record<string, string | boolean>
 export function wizardFieldInfo(m: Pick<ConnectorManifest, "config" | "secrets">, step: FieldStep): WizardField {
   const secretSchema = m.secrets[step.field]
   if (secretSchema) return { ...describeField(secretSchema), kind: "string", secret: true, optional: !!step.optional }
-  const info = describeField(configShape(m)[step.field])
+  const info = describeField(configField(m, step.field))
   return { ...info, secret: !!step.secret, optional: info.optional || !!step.optional }
 }
 
@@ -68,7 +105,7 @@ export function wizardInitialValues(m: Pick<ConnectorManifest, "config" | "secre
       out[step.field] = ""
       continue
     }
-    const v = stored[step.field] ?? info.defaultValue
+    const v = getPath(stored, step.field) ?? info.defaultValue
     out[step.field] = info.kind === "boolean" ? v === true : v === undefined || v === null ? "" : String(v)
   }
   return out
@@ -95,9 +132,9 @@ export function wizardPayload(
       if (typeof v === "string" && v.trim()) secrets[step.field] = v.trim()
       continue
     }
-    if (info.kind === "boolean") config[step.field] = v === true
-    else if (info.kind === "number") config[step.field] = v === "" ? "" : numberOrText(v)
-    else config[step.field] = typeof v === "string" ? v.trim() : v
+    if (info.kind === "boolean") setPath(config, step.field, v === true)
+    else if (info.kind === "number") setPath(config, step.field, v === "" ? "" : numberOrText(v))
+    else setPath(config, step.field, typeof v === "string" ? v.trim() : v)
   }
   return { config, secrets }
 }
