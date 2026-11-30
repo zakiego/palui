@@ -290,7 +290,7 @@
    ]
   },
   "nudges": {
-   "columns": ["id","agent_id","key","kind","subject","status","wake_at","sent_at","escalated_at","snapshot","reason","outbox_id","created_at","updated_at"],
+   "columns": ["id","agent_id","key","kind","subject","status","wake_at","sent_at","escalated_at","snapshot","reason","outbox_id","created_at","updated_at","owner_note"],
    "rows": []
   },
   "oauth_clients": {

@@ -846,11 +846,17 @@ func worstProactive(k *Kit, web db.Chat) {
 	longText := strx.Slice16(worstParagraph+" "+worstParagraph, proactive.MaxItemChars-1) + "…"
 	longKey := strx.Slice16("wa:120363025246125486:1764052320:again:"+strings.Repeat("x", 200), 200)
 	nudge("sum:morning:x", proactive.KindSumMorning, "summary", proactive.StatusSent, now-3*H, `{"date":"x"}`, col{"sent_at", now - 3*H}, col{"outbox_id", "out_fx_sum"})
-	nudge("wa:101:1", proactive.KindItem, "wa:101", proactive.StatusSent, now-2*H, text(longText), col{"sent_at", now - 2*H}, col{"outbox_id", "out_fx_wa"})
-	nudge("wa:102:1", proactive.KindItem, "wa:102", proactive.StatusSnoozed, now-90*MIN, text("أم خالد تنتظر ردك منذ الساعة التاسعة"), col{"wake_at", now + 90*MIN})
+	// One message at the length cap with its page link, carrying three items:
+	// the page at /app/proactive/out_fx_wa.
+	msg := strx.Slice16(strings.Repeat(worstParagraph+"\n\n", 8), proactive.MaxMessageChars-1) + "…\n\nTandai selesai, tunda, batal, atau kasih catatan: https://palui.example.com/app/proactive/out_fx_wa"
+	k.insert("outbox", col{"id", "out_fx_wa"}, col{"chat_id", web.ID}, col{"channel", web.Channel}, col{"payload", str(obj("text", msg, "format", "plain"))}, col{"status", "sent"}, col{"attempts", 1}, col{"next_attempt_at", now - 2*H},
+		col{"source", proactive.OutboxSourcePrefix + agentID}, col{"created_at", now - 2*H}, col{"sent_at", now - 2*H})
+	ownerNote := strx.Slice16(strings.Repeat(worstParagraph+" ", 4), proactive.MaxOwnerNoteChars)
+	nudge("wa:101:1", proactive.KindItem, "wa:101", proactive.StatusSent, now-2*H, text(longText), col{"sent_at", now - 2*H}, col{"outbox_id", "out_fx_wa"}, col{"owner_note", ownerNote})
+	nudge("wa:102:1", proactive.KindItem, "wa:102", proactive.StatusSnoozed, now-90*MIN, text("أم خالد تنتظر ردك منذ الساعة التاسعة"), col{"wake_at", now + 90*MIN}, col{"sent_at", now - 2*H}, col{"outbox_id", "out_fx_wa"}, col{"owner_note", "اتصلت بها، ستأتي يوم السبت"})
 	nudge("wa:104:1", proactive.KindItem, "wa:104", proactive.StatusDropped, now-80*MIN, text("Toko Sepatu Promo Akhir Tahun Diskon 90% Semua Item"), col{"reason", "model: " + within("promo broadcast from a store that repeats every week, and nobody expects an answer to it at all", 120)})
 	nudge("wa:105:1", proactive.KindItem, "wa:105", proactive.StatusPending, now-40*MIN, text(worstEmail+" nunggu balasan"), col{"reason", "quiet hours"})
-	nudge("wa:106:1", proactive.KindItem, "wa:106", proactive.StatusDone, now-30*MIN, text("x"), col{"sent_at", now - 70*MIN}, col{"reason", "owner: done"})
+	nudge("wa:106:1", proactive.KindItem, "wa:106", proactive.StatusDone, now-30*MIN, text("x"), col{"sent_at", now - 2*H}, col{"outbox_id", "out_fx_wa"}, col{"reason", "owner: done"}, col{"owner_note", "🦊"})
 	nudge("cal:e1:leave", proactive.KindItem, "cal:e1", proactive.StatusScheduled, now-20*MIN, text(within(worstDeck, 120)+" di "+worstLongURL), col{"wake_at", now + 3*H})
 	nudge("cal:e2:start", proactive.KindItem, "cal:e2", proactive.StatusSent, now-15*MIN, text("Standup mulai 10 menit lagi"), col{"sent_at", now - 15*MIN}, col{"outbox_id", "out_fx_e2"})
 	nudge("cal:e3:moved:0930", proactive.KindItem, "cal:e3", proactive.StatusSent, now-10*MIN, `{"text":"اجتماع مجلس الإدارة (Q3 report) moved to 09:30","urgent":true}`, col{"sent_at", now - 10*MIN}, col{"outbox_id", "out_fx_e3"})

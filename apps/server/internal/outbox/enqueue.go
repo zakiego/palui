@@ -11,6 +11,8 @@ import (
 )
 
 type EnqueueInput struct {
+	// The row's id; "" makes one. Set it when the payload has to name the row.
+	ID      string
 	ChatID  string
 	Channel string
 	// The agent bot to send through (chats.connectorId); "" means the channel's main connector.
@@ -29,13 +31,20 @@ func Enqueue(q db.Q, in EnqueueInput, now int64) (db.Outbox, error) {
 	if in.ConnectorID != "" {
 		connectorID = &in.ConnectorID
 	}
+	id := in.ID
+	if id == "" {
+		id = NewID()
+	}
 	next := now
 	if in.NotBefore != nil {
 		next = *in.NotBefore
 	}
 	return db.ScanOutbox(q.WQueryRow("INSERT INTO outbox (id, chat_id, channel, connector_id, payload, status, attempts, next_attempt_at, source, expires_at, created_at) VALUES (?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?, ?) RETURNING "+db.OutboxCols,
-		secret.NewID("out"), in.ChatID, in.Channel, connectorID, db.JSON[db.OutboxPayload]{V: in.Payload}, next, in.Source, in.ExpiresAt, now))
+		id, in.ChatID, in.Channel, connectorID, db.JSON[db.OutboxPayload]{V: in.Payload}, next, in.Source, in.ExpiresAt, now))
 }
+
+// NewID is a fresh outbox row id.
+func NewID() string { return secret.NewID("out") }
 
 var (
 	mu        sync.Mutex

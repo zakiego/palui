@@ -996,13 +996,15 @@ type Nudge struct {
 	OutboxID    *string `json:"outboxId"`
 	CreatedAt   int64   `json:"createdAt"`
 	UpdatedAt   int64   `json:"updatedAt"`
+	// The owner's note on the item, from its page; nil when there's none.
+	OwnerNote *string `json:"ownerNote"`
 }
 
-const NudgeCols = "id, agent_id, key, kind, subject, status, wake_at, sent_at, escalated_at, snapshot, reason, outbox_id, created_at, updated_at"
+const NudgeCols = "id, agent_id, key, kind, subject, status, wake_at, sent_at, escalated_at, snapshot, reason, outbox_id, created_at, updated_at, owner_note"
 
 func ScanNudge(s Scanner) (Nudge, error) {
 	var r Nudge
-	err := s.Scan(&r.ID, &r.AgentID, &r.Key, &r.Kind, &r.Subject, &r.Status, &r.WakeAt, &r.SentAt, &r.EscalatedAt, &r.Snapshot, &r.Reason, &r.OutboxID, &r.CreatedAt, &r.UpdatedAt)
+	err := s.Scan(&r.ID, &r.AgentID, &r.Key, &r.Kind, &r.Subject, &r.Status, &r.WakeAt, &r.SentAt, &r.EscalatedAt, &r.Snapshot, &r.Reason, &r.OutboxID, &r.CreatedAt, &r.UpdatedAt, &r.OwnerNote)
 	return r, err
 }
 

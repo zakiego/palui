@@ -258,7 +258,7 @@ func (a *App) buildRuntime(d *db.DB, key string, startedAt int64) {
 	proLog := log.Child(logx.Fields{"component": "proactive"})
 	proTools := proactive.LiveTools{DB: d, Running: sup.Running, Log: proLog}
 	proactive.SetToolHost(proTools)
-	pro := proactive.New(proactive.Options{DB: d, Log: proLog, Clock: o.Clock, Tools: proTools, Models: sup})
+	pro := proactive.New(proactive.Options{DB: d, Log: proLog, Clock: o.Clock, Tools: proTools, Models: sup, AppURL: cfg.AppURL})
 	built := deps.Build(deps.Options{
 		DB: d, Log: log,
 		RunTurn:   func(t chat.TurnOptions) (chat.TurnResult, error) { return engine.RunTurn(t) },
