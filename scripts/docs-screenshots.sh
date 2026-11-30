@@ -282,10 +282,12 @@ set_theme() {
 }
 
 # privacy fails the run on anything that looks like a real name, path or
-# address. WhatsApp ids (<number>@s.whatsapp.net, @g.us) aren't emails.
+# address, in the page text and in input values. WhatsApp ids (<number>@s.whatsapp.net, @g.us) aren't emails.
 privacy() {
   local text bad
   text=$(ab get text body)
+  # Text of the page leaves out what sits inside form fields, like a base URL.
+  text+=$'\n'$(ab eval "[...document.querySelectorAll('input,textarea')].map((e) => e.value).join('\n')")
   if grep -Eiq 'zakiego|vorneo|/Users/|/home/' <<<"$text"; then
     die "$1: the page shows a private-looking value: $(grep -Eio '.{0,30}(zakiego|vorneo|/Users/|/home/).{0,30}' <<<"$text" | head -1)"
   fi
