@@ -28,6 +28,8 @@ APP_URL=http://localhost:4802
 
 `APP_URL` is the address you'll type in the browser. On your own computer that's `http://localhost:4802`. On a server it's your host name, like `https://palui.example.com`, and your proxy or tunnel forwards it to `127.0.0.1:4802` (see [HTTPS and tunnel](/docs/self-hosting/tunnel)). It must be HTTPS on a host name or `localhost`: passkeys don't work on an IP address or on plain HTTP.
 
+The server refuses to start with a key under 32 characters, so paste the whole output.
+
 Save a copy of `MASTER_KEY` in your password manager: every connector secret is encrypted with it, and a backup is useless without it (see [Backups](/docs/self-hosting/backups)).
 
 Then build and start it:
