@@ -31,7 +31,7 @@ The wizard shows a `t.me/<bot>?start=<nonce>` link and a QR code. Open it on you
 </Step>
 </Steps>
 
-From then on, messages from your Telegram account reach Palui. Everyone else is dropped silently.
+From then on, messages from your Telegram account reach Palui. Other people get no reply unless you give their chat an agent.
 
 ## Settings
 
@@ -46,7 +46,7 @@ From then on, messages from your Telegram account reach Palui. Everyone else is 
 - Replies are sent as HTML and split at 4096 characters.
 - Media in: photos (read by the `vision` model role), voice messages (transcribed by [Voice-in](/docs/connectors/voice-in)) and small documents (text extracted).
 - Inline keyboards for reminder actions (Done, Snooze 10m, 1h, tomorrow 09.00), approvals and `/connectors`.
-- DMs only in v1. Group chats are planned.
+- Works in DMs and in groups. In a group it answers mentions and replies. See [Agents](/docs/concepts/agents#groups).
 
 ## Tools
 

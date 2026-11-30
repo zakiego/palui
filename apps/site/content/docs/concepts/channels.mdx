@@ -1,9 +1,9 @@
 ---
 title: Channels
-description: Channels are the connectors you talk to Palui through. v1 ships Telegram, WhatsApp and the dashboard web chat, DMs only.
+description: "Channels are the connectors you talk to Palui through: Telegram, WhatsApp and the dashboard web chat."
 ---
 
-A channel is a connector of kind `channel`. It receives your messages, hands them to the runtime, and sends replies, reminders and approval prompts back. v1 has three:
+A channel is a connector of kind `channel`. It receives your messages, hands them to the runtime, and sends replies, reminders and approval prompts back.
 
 | Channel | How it connects | Notes |
 |---|---|---|
@@ -21,11 +21,11 @@ Palui has one owner. Each channel learns who that is when you connect it:
 - WhatsApp: you enter your phone number in the wizard. Palui also learns your WhatsApp LID from your first DM and stores both.
 - Web chat: you're signed in to the dashboard with your passkey.
 
-Messages from anyone else are dropped silently. Palui never replies to them, and the reason is logged as a sentence. Messages the bot sent itself (`fromMe` on WhatsApp) are dropped too.
+Messages from anyone else get no reply unless you gave that chat an [agent](/docs/concepts/agents). Palui logs why. Messages the bot sent itself (`fromMe` on WhatsApp) are dropped too.
 
-## DMs only in v1
+## Groups and other people
 
-v1 answers direct messages only. Group chats are planned: the code path exists, but the UI is hidden and it's not supported in v1.
+Out of the box Palui answers only you. To have it answer in a group, or in a DM someone else started, give that chat an [agent](/docs/concepts/agents). A chat with no agent gets no reply, and shows on the Chats page marked Off.
 
 ## When a channel is paused or removed
 
