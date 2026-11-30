@@ -521,7 +521,7 @@ func TestAttachmentsAcrossResume(t *testing.T) {
 	})))
 	h.Engine.Idle()
 	row := need(db.ScanMessage(d.QueryRow("SELECT " + db.MessageCols + " FROM messages WHERE role = 'user'")))
-	contains(t, row.Text, "[file: tiket.pdf (application/pdf), gak bisa dibaca langsung]")
+	contains(t, row.Text, "[file: tiket.pdf (PDF), gak bisa dibaca: PDF-nya rusak atau dikunci password]")
 	eq(t, *chat.ParseContent(row.Content).Media[0].Data, pdf)
 	eq(t, len(seen), 0)
 	need(h.Engine.Inbound(tgMsg("ya")))
