@@ -711,10 +711,11 @@ func worst(k *Kit) {
 	worstNotices(k, web, foxAt, heldAt)
 }
 
-// worstNotices is the fixed texts Palui sends to the web chat outside a reply
-// (outbox source "system"): the model-off notice after the emoji, and a retry
-// hold with the longest error under the pending message. One more that never
-// went out stays hidden. Last, so no earlier id shifts.
+// worstNotices is what Palui sends to the web chat outside a reply: fixed
+// texts (outbox source "system"), the model-off notice after the emoji and a
+// retry hold with the longest error under the pending message, then a late
+// reminder. One more that never went out stays hidden. Last, so no earlier id
+// shifts.
 func worstNotices(k *Kit, web db.Chat, foxAt, heldAt int64) {
 	notice := func(id, text, status string, at int64) {
 		var sentAt any
@@ -729,6 +730,10 @@ func worstNotices(k *Kit, web db.Chat, foxAt, heldAt int64) {
 	cause := strx.Slice16("Failed after 2 attempts. Last error: 503 Service Unavailable from "+worstLongURL, 160)
 	notice("out_fx_hold", "Model lagi gak bisa dihubungi ("+cause+"). Pesannya aku simpan, nanti aku coba lagi otomatis.", "sent", heldAt+2_000)
 	notice("out_fx_failed", "Waduh, gagal jawab: timeout. Coba lagi bentar ya.", "failed", heldAt+3_000)
+	// A plain reminder firing late, with its buttons (the web chat shows only the text).
+	payload := obj("text", "⏰ "+within(worstParagraph, 400)+" (telat, harusnya Sen 9 Nov 09.00)", "actions", []any{obj("id", "rem:done:rem_fx_web", "label", "Selesai"), obj("id", "rem:snooze:rem_fx_web:10m", "label", "Tunda 10m")})
+	k.insert("outbox", col{"id", "out_fx_rem"}, col{"chat_id", web.ID}, col{"channel", web.Channel}, col{"payload", str(payload)}, col{"status", "sent"}, col{"attempts", 1}, col{"next_attempt_at", foxAt + 30_000},
+		col{"source", "reminder:rem_fx_web"}, col{"created_at", foxAt + 30_000}, col{"sent_at", foxAt + 30_000})
 }
 
 // worstFlows is worst.ts's flows block: the step and trigger caps, every run

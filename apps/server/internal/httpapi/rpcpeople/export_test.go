@@ -46,3 +46,27 @@ func TranscriptLines(q db.Q, chatID string) ([]string, error) {
 
 // TranscriptLimit is how many items a transcript holds at most.
 const TranscriptLimit = transcriptLimit
+
+// TranscriptNoticeKinds is each notice as "source format text" ("-" for a
+// null source or no format), oldest first.
+func TranscriptNoticeKinds(q db.Q, chatID string) ([]string, error) {
+	v, err := transcript(q, chatID)
+	if err != nil || v == nil {
+		return nil, err
+	}
+	var out []string
+	for _, m := range v.Messages {
+		if m.Role != "system" {
+			continue
+		}
+		source, format := "-", "-"
+		if m.Source != nil {
+			source = *m.Source
+		}
+		if m.Format != "" {
+			format = m.Format
+		}
+		out = append(out, source+" "+format+" "+m.Text)
+	}
+	return out, nil
+}

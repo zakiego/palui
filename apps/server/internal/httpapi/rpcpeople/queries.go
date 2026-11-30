@@ -172,6 +172,8 @@ type transcriptMessage struct {
 	Tools     []toolCallView `json:"tools"`
 	// Photos and files the run sent with send_media (assistant rows only).
 	Media []sentMediaView `json:"media"`
+	// "plain" on a notice sent as plain text; absent on messages.
+	Format string `json:"format,omitempty"`
 }
 
 // sentMediaView is one media outbox row: what was sent, never the bytes.
@@ -204,11 +206,32 @@ type transcriptView struct {
 
 const transcriptLimit = 150
 
-// noticeSource is the outbox source of Palui's fixed texts ("Model lagi off",
-// command replies, retry holds): sent to the chat, never stored as messages.
-const noticeSource = "system"
+// Outbox sources whose text reaches the chat with no messages row behind it:
+// Palui's fixed texts ("Model lagi off", command replies, retry holds), plain
+// reminders firing (reminders/scheduler.go) and proactive messages
+// (proactive.OutboxSourcePrefix). The transcript shows them as notices.
+const (
+	noticeSource          = "system"
+	reminderSourcePrefix  = "reminder:"
+	proactiveSourcePrefix = "proactive:"
+)
 
-// transcriptNotices is the fixed texts the chat got in the same span as msgs
+// noticeKind is a notice's transcript source: null for a fixed text,
+// "reminder" or "proactive" for the others.
+func noticeKind(source string) *string {
+	var kind string
+	switch {
+	case strings.HasPrefix(source, reminderSourcePrefix):
+		kind = "reminder"
+	case strings.HasPrefix(source, proactiveSourcePrefix):
+		kind = "proactive"
+	default:
+		return nil
+	}
+	return &kind
+}
+
+// transcriptNotices is the notices the chat got in the same span as msgs
 // (oldest first): from the session's start, or from the oldest message shown
 // when the limit cut the list or a message predates the session. Only rows on
 // their way out or delivered: the web channel announces a send while the row
@@ -227,8 +250,8 @@ func transcriptNotices(q db.Q, chat db.Chat, msgs []db.Message) ([]transcriptMes
 	if len(msgs) > 0 && (len(msgs) == transcriptLimit || msgs[0].CreatedAt < since) {
 		since = msgs[0].CreatedAt
 	}
-	rows, err := q.Query("select "+db.OutboxCols+` from "outbox" where "outbox"."chat_id" = ? and "outbox"."source" = ? and "outbox"."status" in (?, ?) and "outbox"."created_at" >= ? order by "outbox"."created_at" desc, "outbox"."id" desc limit ?`,
-		chat.ID, noticeSource, "sending", "sent", since, transcriptLimit)
+	rows, err := q.Query("select "+db.OutboxCols+` from "outbox" where "outbox"."chat_id" = ? and ("outbox"."source" = ? or "outbox"."source" like ? or "outbox"."source" like ?) and "outbox"."status" in (?, ?) and "outbox"."created_at" >= ? order by "outbox"."created_at" desc, "outbox"."id" desc limit ?`,
+		chat.ID, noticeSource, reminderSourcePrefix+"%", proactiveSourcePrefix+"%", "sending", "sent", since, transcriptLimit)
 	sent, err := db.All(rows, err, db.ScanOutbox)
 	if err != nil {
 		return nil, err
@@ -240,7 +263,11 @@ func transcriptNotices(q db.Q, chat db.Chat, msgs []db.Message) ([]transcriptMes
 			continue
 		}
 		// Delivered, so "handled" like a sent reply.
-		out = append(out, transcriptMessage{ID: o.ID, Role: "system", Text: o.Payload.Text, Status: "handled", CreatedAt: o.CreatedAt, Tools: []toolCallView{}, Media: []sentMediaView{}})
+		format := ""
+		if o.Payload.Format == "plain" {
+			format = "plain"
+		}
+		out = append(out, transcriptMessage{ID: o.ID, Role: "system", Source: noticeKind(o.Source), Text: o.Payload.Text, Status: "handled", CreatedAt: o.CreatedAt, Tools: []toolCallView{}, Media: []sentMediaView{}, Format: format})
 	}
 	return out, nil
 }

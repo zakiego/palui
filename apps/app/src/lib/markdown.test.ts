@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest"
-import { markdownToPlain, parseInline, parseMarkdown, safeHref } from "./markdown"
+import { markdownToPlain, parseInline, parseMarkdown, parsePlain, safeHref } from "./markdown"
+
+describe("parsePlain", () => {
+  it("links bare URLs and keeps every other character literal", () => {
+    expect(parsePlain("Bu *Ani* nunggu_balasan\nhttps://palui.example.com/app/proactive/out_1.")).toEqual([
+      { type: "text", text: "Bu *Ani* nunggu_balasan\n" },
+      { type: "link", href: "https://palui.example.com/app/proactive/out_1", children: [{ type: "text", text: "https://palui.example.com/app/proactive/out_1" }] },
+      { type: "text", text: "." },
+    ])
+  })
+
+  it("leaves a URL glued to a word alone", () => {
+    expect(parsePlain("xhttps://a.b")).toEqual([{ type: "text", text: "xhttps://a.b" }])
+  })
+})
 
 describe("parseInline", () => {
   it("parses bold, italic and inline code", () => {

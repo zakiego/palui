@@ -18,11 +18,17 @@ export type ChatListItem = {
 
 export type ChatsPage = { chats: ChatListItem[]; webChatId: string }
 
+// What a "system" item is: null for a fixed text, or a reminder firing or a
+// proactive message.
+export type NoticeKind = "reminder" | "proactive"
+
 export type TranscriptMessage = {
   id: string
-  // "system": one of Palui's fixed texts (outbox source "system"), not a reply.
+  // "system": something Palui sent outside a reply (a fixed text, a reminder,
+  // a proactive message), not a model answer.
   role: "assistant" | "user" | "system"
-  source: "hook" | null
+  // "hook" on a user row; a NoticeKind or null on a system row.
+  source: "hook" | NoticeKind | null
   sender: string | null
   text: string
   status: MessageStatus
@@ -30,6 +36,8 @@ export type TranscriptMessage = {
   tools: ToolCallView[]
   // Files the run sent with send_media (assistant rows only).
   media: SentMediaView[]
+  // Set on a notice sent as plain text: no Markdown meaning.
+  format?: "plain"
 }
 
 export type SentMediaKind = "image" | "video" | "voice" | "audio" | "document" | "sticker"

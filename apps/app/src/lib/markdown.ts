@@ -123,6 +123,31 @@ export function parseMarkdown(src: string): Block[] {
 
 const URL_RE = /https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"\]]/y
 
+// Text sent as plain (no Markdown meaning): only its bare URLs become links,
+// everything else stays literal, line breaks included.
+export function parsePlain(src: string): Inline[] {
+  const out: Inline[] = []
+  let text = ""
+  for (let i = 0; i < src.length; ) {
+    const ch = src[i]
+    if ((ch === "h" || ch === "H") && (i === 0 || !/[\p{L}\p{N}/]/u.test(src[i - 1]))) {
+      URL_RE.lastIndex = i
+      const m = URL_RE.exec(src)
+      if (m) {
+        if (text) out.push({ type: "text", text })
+        text = ""
+        out.push({ type: "link", href: m[0], children: [{ type: "text", text: m[0] }] })
+        i += m[0].length
+        continue
+      }
+    }
+    text += ch
+    i++
+  }
+  if (text) out.push({ type: "text", text })
+  return out
+}
+
 export function parseInline(src: string): Inline[] {
   const out: Inline[] = []
   let text = ""

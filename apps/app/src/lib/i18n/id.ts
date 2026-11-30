@@ -125,6 +125,8 @@ export const id: Record<Key, string> = {
   "chats.noResult": "Belum ada hasil.",
   "chats.webhookEvent": "Event webhook",
   "chats.notice": "Pemberitahuan Palui",
+  "chats.notice.reminder": "Pengingat",
+  "chats.notice.proactive": "Pesan proaktif",
   "chats.sentMedia": "File terkirim",
   "chats.media.image": "Gambar",
   "chats.media.video": "Video",

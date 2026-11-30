@@ -18,3 +18,18 @@ test("leaves the time out when it has none", () => {
   expect(screen.getByText("Sesi baru")).toBeTruthy()
   expect(container.querySelector("time")).toBeNull()
 })
+
+test("labels reminders and proactive messages by kind", () => {
+  render(<ChatNotice kind="reminder" text="⏰ minum air" />)
+  expect(screen.getByText("Reminder")).toBeTruthy()
+  cleanup()
+  render(<ChatNotice kind="proactive" text="Bu Ani nunggu balasan" />)
+  expect(screen.getByText("Proactive message")).toBeTruthy()
+})
+
+test("keeps plain text literal and links only its URLs", () => {
+  const { container } = render(<ChatNotice kind="proactive" format="plain" text={"Bu *Ani* nunggu\nhttps://palui.example.com/app/proactive/out_1"} />)
+  expect(container.querySelector("em")).toBeNull()
+  expect(container.querySelector("p")?.textContent).toContain("Bu *Ani* nunggu\n")
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("https://palui.example.com/app/proactive/out_1")
+})

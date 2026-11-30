@@ -126,6 +126,8 @@ export const en = {
   "chats.noResult": "No result yet.",
   "chats.webhookEvent": "Webhook event",
   "chats.notice": "Palui notice",
+  "chats.notice.reminder": "Reminder",
+  "chats.notice.proactive": "Proactive message",
   "chats.sentMedia": "Files sent",
   "chats.media.image": "Image",
   "chats.media.video": "Video",
