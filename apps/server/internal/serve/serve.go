@@ -109,6 +109,19 @@ type App struct {
 	served   chan struct{}
 }
 
+// seedTimezone makes PALUI_TZ the starting time zone when no one saved one.
+// A bad PALUI_TZ is logged, never fatal: the install stays on UTC.
+func (a *App) seedTimezone(d *db.DB, tz string) {
+	seeded, err := settings.SeedTimezone(d, tz, a.o.Clock())
+	if err != nil {
+		a.log.Warn("PALUI_TZ ignored", logx.Fields{"error": err})
+		return
+	}
+	if seeded {
+		a.log.Info("time zone set from PALUI_TZ", logx.Fields{"timezone": tz})
+	}
+}
+
 // Start brings the server up: database, runtime parts, HTTP listener (before
 // connectors start, so /health answers early), builtins, then the worker,
 // supervisor, engine and scheduler, then the deploy notice.
@@ -148,6 +161,9 @@ func Start(o Options) (*App, error) {
 	if err != nil {
 		a.closeDB()
 		return nil, err
+	}
+	if schema.OK {
+		a.seedTimezone(d, cfg.DefaultTz)
 	}
 
 	// The runtime, unless a newer build migrated the database: then only

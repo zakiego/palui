@@ -19,6 +19,7 @@ import (
 	"github.com/zakiego/palui/apps/server/internal/httpapi"
 	"github.com/zakiego/palui/apps/server/internal/logx"
 	"github.com/zakiego/palui/apps/server/internal/serve"
+	"github.com/zakiego/palui/apps/server/internal/settings"
 	"github.com/zakiego/palui/apps/server/internal/testutil"
 )
 
@@ -265,5 +266,38 @@ func TestAPanickingConnectorLeavesTheServerUp(t *testing.T) {
 	testutil.Must(t, a.DB.QueryRow("SELECT status FROM connectors WHERE id = 'boom'").Scan(&status))
 	if status != "error" {
 		t.Fatal(status)
+	}
+}
+
+func TestStartSeedsTheTimezoneFromPaluiTz(t *testing.T) {
+	o := options(t, testutil.DB(t))
+	o.Config.DefaultTz = "Asia/Jakarta"
+	a, err := serve.Start(o)
+	testutil.Must(t, err)
+	defer a.Stop()
+	if tz, _ := settings.Timezone(a.DB); tz != "Asia/Jakarta" {
+		t.Fatal(tz)
+	}
+}
+
+func TestStartKeepsASavedTimezoneAndIgnoresABadPaluiTz(t *testing.T) {
+	d := testutil.DB(t)
+	testutil.Must(t, settings.Set(d, "timezone", "Asia/Tokyo", testutil.NOW))
+	o := options(t, d)
+	o.Config.DefaultTz = "Asia/Jakarta"
+	a, err := serve.Start(o)
+	testutil.Must(t, err)
+	if tz, _ := settings.Timezone(a.DB); tz != "Asia/Tokyo" {
+		t.Fatal(tz)
+	}
+	a.Stop()
+
+	o = options(t, testutil.DB(t))
+	o.Config.DefaultTz = "Mars/Olympus"
+	b, err := serve.Start(o)
+	testutil.Must(t, err)
+	defer b.Stop()
+	if set, _ := settings.IsSet(b.DB, "timezone"); set {
+		t.Fatal("a bad PALUI_TZ was stored")
 	}
 }
