@@ -402,11 +402,13 @@
   border: 1px solid var(--docs-line);
   border-radius: 12px;
 }
-#nd-page .docs-shot-dark,
-:root.dark #nd-page .docs-shot-light {
+/* Same `.docs-shot img` prefix as the rule above, so these win over its
+   display: block on specificity, not on order alone. */
+#nd-page .docs-shot img.docs-shot-dark,
+:root.dark #nd-page .docs-shot img.docs-shot-light {
   display: none;
 }
-:root.dark #nd-page .docs-shot-dark {
+:root.dark #nd-page .docs-shot img.docs-shot-dark {
   display: block;
 }
 
