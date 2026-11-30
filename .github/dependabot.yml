@@ -17,6 +17,10 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Prerelease bumps aren't minor or patch, so without this group each
+      # @ui-sdk package got its own PR.
+      ui-sdk:
+        patterns: ["@ui-sdk/*"]
       npm-minor-and-patch:
         update-types: [minor, patch]
 
