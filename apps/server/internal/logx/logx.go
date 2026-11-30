@@ -11,6 +11,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -161,13 +162,13 @@ func WriterSink(w io.Writer) Sink {
 	}
 }
 
-// New makes a logger. An empty min reads LOG_LEVEL, then "info".
+// New makes a logger. An empty min reads LOG_LEVEL (any case), then "info".
 func New(base Fields, sink Sink, min Level) *Logger {
 	if sink == nil {
 		sink = StdoutSink()
 	}
 	if min == "" {
-		min = Level(os.Getenv("LOG_LEVEL"))
+		min = Level(strings.ToLower(strings.TrimSpace(os.Getenv("LOG_LEVEL"))))
 	}
 	if _, ok := order[min]; !ok {
 		min = Info
