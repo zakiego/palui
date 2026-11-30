@@ -26,7 +26,8 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 OUT="$ROOT/apps/site/public/docs/screenshots"
-SESSION=palui-docs-shots
+# One session per run, so two runs in different worktrees don't share a browser.
+SESSION=palui-docs-shots-$$
 RESERVED_PORTS="3000 4802 4890 4892"
 TMP_PATTERN='^palui-docs-shots\.[A-Za-z0-9]{6}$'
 WIDTH=1280
@@ -119,7 +120,7 @@ cleanup() {
   local code=$?
   set +e
   if [[ -n "$BROWSER_OPEN" ]]; then
-    agent-browser --session "$SESSION" close >/dev/null 2>&1
+    ab close >/dev/null 2>&1
   fi
   if [[ -n "$SERVER_PID" ]]; then
     pkill -TERM -P "$SERVER_PID" 2>/dev/null
@@ -155,8 +156,17 @@ for tool in go pnpm agent-browser curl python3 openssl lsof; do
 done
 
 unset DATA_DIR APP_URL MASTER_KEY NODE_ENV HOST PORT PALUI_WEB_DIR PALUI_NO_RUNTIME PALUI_PROD_TOKEN_HASHES
+# The browser CLI reads AGENT_BROWSER_* (a profile, auto-connect, saved state)
+# from the caller too, so none of those may reach it.
+for name in $(compgen -e | grep '^AGENT_BROWSER_' || true); do
+  unset "$name"
+done
 
-trap cleanup EXIT INT TERM
+# A signal exits non-zero, and the EXIT trap then cleans up once.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap cleanup EXIT
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/palui-docs-shots.XXXXXX")
 PORT=$(free_port)
@@ -164,6 +174,9 @@ export DATA_DIR="$TMP/data"
 export APP_URL="http://localhost:$PORT"
 MASTER_KEY=$(openssl rand -base64 32)
 export MASTER_KEY
+# An empty config file in place of ~/.agent-browser/config.json, so the
+# caller's browser profile is never used.
+echo '{}' >"$TMP/agent-browser.json"
 guard
 
 palui() {
@@ -172,7 +185,7 @@ palui() {
 }
 
 ab() {
-  agent-browser --session "$SESSION" "$@"
+  agent-browser --session "$SESSION" --config "$TMP/agent-browser.json" --no-auto-connect "$@"
 }
 
 # --- build -------------------------------------------------------------------
