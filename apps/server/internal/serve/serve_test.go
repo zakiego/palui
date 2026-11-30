@@ -147,6 +147,21 @@ func TestStartRefusesAProdServerWithoutAMasterKey(t *testing.T) {
 	}
 }
 
+func TestStartRefusesAProdServerWithAWeakMasterKey(t *testing.T) {
+	for key, want := range map[string]error{
+		"short":                     config.ErrShortMasterKey,
+		config.PlaceholderMasterKey: config.ErrPlaceholderMasterKey,
+	} {
+		o := options(t, testutil.DB(t))
+		o.Config.Mode = "prod"
+		o.Config.MasterKey = key
+		if _, err := serve.Start(o); err != want {
+			t.Fatal(key, err)
+		}
+		o.Listener.Close()
+	}
+}
+
 // The first signal wins; the hard exit timer fires when the shutdown is slow.
 func TestRunShutsDownOnTheFirstSignal(t *testing.T) {
 	o := options(t, testutil.DB(t))

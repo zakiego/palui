@@ -94,13 +94,36 @@ func Set(c *Config) {
 // ErrNoMasterKey is returned in prod when MASTER_KEY is missing.
 var ErrNoMasterKey = errors.New("MASTER_KEY is not set. Add it to .env (openssl rand -base64 32).")
 
-// MasterKey is cfg.MasterKey, or the dev key outside prod.
+// ErrShortMasterKey is returned in prod when MASTER_KEY is under 32 characters.
+var ErrShortMasterKey = errors.New("MASTER_KEY is too short: it needs at least 32 characters. Make a new one with openssl rand -base64 32.")
+
+// ErrPlaceholderMasterKey is returned in prod when MASTER_KEY is the
+// placeholder an old env.example shipped, which is public in the repo.
+var ErrPlaceholderMasterKey = errors.New("MASTER_KEY is still the env.example placeholder. Replace it with the output of openssl rand -base64 32.")
+
+// PlaceholderMasterKey is the MASTER_KEY value older env.example files shipped.
+const PlaceholderMasterKey = "replace-with-openssl-rand-base64-32"
+
+// minMasterKeyLen matches the minimum secret.DeriveKey enforces.
+const minMasterKeyLen = 32
+
+// MasterKey is cfg.MasterKey, or the dev key outside prod. In prod it refuses
+// a missing key, a key under 32 characters and the old placeholder, so the
+// server fails at start instead of at the first encrypted secret.
 func MasterKey(cfg Config) (string, error) {
-	if cfg.MasterKey != "" {
+	if cfg.Mode == "prod" {
+		switch {
+		case cfg.MasterKey == "":
+			return "", ErrNoMasterKey
+		case strx.Trim(cfg.MasterKey) == PlaceholderMasterKey:
+			return "", ErrPlaceholderMasterKey
+		case strx.Len16(cfg.MasterKey) < minMasterKeyLen:
+			return "", ErrShortMasterKey
+		}
 		return cfg.MasterKey, nil
 	}
-	if cfg.Mode == "prod" {
-		return "", ErrNoMasterKey
+	if cfg.MasterKey != "" {
+		return cfg.MasterKey, nil
 	}
 	return DevMasterKey, nil
 }
