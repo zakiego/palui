@@ -13,7 +13,7 @@ Commands start with a slash. The router handles them before anything else, so th
 | `/connectors` | Lists every connector with its state. On Telegram each one has an inline button to flip it. |
 | `/connectors on <id>` | Turns a connector on (resumes it). |
 | `/connectors off <id>` | Pauses a connector. Credentials are kept. |
-| `/new` | Starts a new session in this chat. recall auto-save runs for the one you just closed. |
+| `/new` | Starts a new session in this chat. Anything recall auto-save hasn't stored yet is saved first. |
 | `/stop` | Aborts the turn that's running in this chat. |
 | `/compact` | Folds the older messages of this session into its summary now. The last 6 stay as they are. |
 | `/btw <question>` | Asks a side question. The session is the context, but the question and the answer stay out of it. |
