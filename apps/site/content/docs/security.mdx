@@ -10,7 +10,7 @@ Palui has one owner and assumes everything else is untrusted: other people messa
 - Passkeys only. Sessions live in the database and last 30 days.
 - There's no way to create an account over HTTP, from the first boot on.
 - The owner account comes from `docker compose exec app palui owner invite`, a single-use link valid for 15 minutes. You need shell access to the Docker host to run it.
-- The same command is the recovery path for a lost passkey.
+- The same command is the recovery path for a lost passkey. Using a recovery link removes every old passkey and signs out every session, so register a new passkey right after. It does not revoke MCP tokens or OAuth connections. If a device that held one is gone, revoke it with `palui mcp list` and `palui mcp revoke <id>`.
 - App routes are `noindex`.
 - AI agents reach the MCP server at `/mcp` only with a bearer token: a personal token, or an OAuth connection you allowed while signed in. Both are listed and revocable in Settings, and stored as hashes. See [MCP access](/docs/mcp-access).
 
@@ -41,12 +41,15 @@ recall auto-save stores only your messages and the final replies. It never store
 - Connector secrets are encrypted at rest with AES-256-GCM, keyed by `MASTER_KEY` from `.env`.
 - They're write-only. You can replace one, never read it back. The UI shows them masked, like `rcl_••••a91f`.
 - Logs redact API key patterns (such as `rcl_` and `sk-` keys) and bot tokens.
-- `.env` holds only two keys: `MASTER_KEY` and `APP_URL`. Keep a copy of `MASTER_KEY` in your password manager.
+- `.env` needs only two settings: `MASTER_KEY` and `APP_URL`. Keep a copy of `MASTER_KEY` in your password manager.
+- There's no key rotation. If `MASTER_KEY` changes, every connector and webhook secret stops decrypting and you have to enter them again. `docker compose exec app palui secrets-check` tells you whether the key you set still fits the database.
+- `MASTER_KEY` protects connector secrets, webhook secrets and saved attachments. Chat messages, memory and the WhatsApp session are not encrypted on the volume, so protect the disk and your backups.
 - Backups are encrypted with age before they leave the machine. See [Backups](/docs/self-hosting/backups).
 
 ## Network
 
 - The app is bound to `127.0.0.1` on the Docker host and reached through your tunnel or reverse proxy.
+- Don't publish port 4802 directly. Rate limits rely on your proxy to report the visitor's address.
 - Palui is one process, so there's no internal API between services to protect.
 - An SSRF guard sits in front of every fetch the agent can steer, so a page or a prompt can't make Palui read internal addresses.
 
