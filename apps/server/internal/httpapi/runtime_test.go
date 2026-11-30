@@ -131,7 +131,7 @@ func TestRuntimeAnswers501ForMissingPartsAnd503WithoutAModel(t *testing.T) {
 	}
 	rt2, _ := runtimeFor(t, chat.Deps{ParseReminder: parse})
 	_, err := rt2.ParseReminder(context.Background(), "besok jam 9", "")
-	if statusOf(err) != 503 || !strings.Contains(err.Error(), "Model lagi off") {
+	if statusOf(err) != 503 || !strings.Contains(err.Error(), "Settings > Models") {
 		t.Fatal(err)
 	}
 }
