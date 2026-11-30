@@ -127,3 +127,49 @@ func TestParsePatch(t *testing.T) {
 		t.Fatal(o, err)
 	}
 }
+
+func TestSeedTimezoneStartsANewInstallOnPaluiTz(t *testing.T) {
+	d := testutil.DB(t)
+	seeded, err := settings.SeedTimezone(d, " Asia/Jakarta ", NOW)
+	if err != nil || !seeded {
+		t.Fatal(seeded, err)
+	}
+	if tz, _ := settings.Timezone(d); tz != "Asia/Jakarta" {
+		t.Fatal(tz)
+	}
+	// A later start with another PALUI_TZ keeps the first one.
+	seeded, err = settings.SeedTimezone(d, "Europe/Berlin", NOW+1)
+	if err != nil || seeded {
+		t.Fatal(seeded, err)
+	}
+	if tz, _ := settings.Timezone(d); tz != "Asia/Jakarta" {
+		t.Fatal(tz)
+	}
+}
+
+func TestSeedTimezoneNeverOverridesTheOwnersChoice(t *testing.T) {
+	d := testutil.DB(t)
+	testutil.Must(t, settings.Set(d, "timezone", "Asia/Tokyo", NOW))
+	seeded, err := settings.SeedTimezone(d, "Asia/Jakarta", NOW+1)
+	if err != nil || seeded {
+		t.Fatal(seeded, err)
+	}
+	if tz, _ := settings.Timezone(d); tz != "Asia/Tokyo" {
+		t.Fatal(tz)
+	}
+}
+
+func TestSeedTimezoneSkipsUTCAndRefusesABadZone(t *testing.T) {
+	d := testutil.DB(t)
+	for _, tz := range []string{"", "  ", "UTC"} {
+		if seeded, err := settings.SeedTimezone(d, tz, NOW); err != nil || seeded {
+			t.Fatal(tz, seeded, err)
+		}
+	}
+	if seeded, err := settings.SeedTimezone(d, "Mars/Olympus", NOW); err == nil || seeded {
+		t.Fatal(seeded, err)
+	}
+	if set, _ := settings.IsSet(d, "timezone"); set {
+		t.Fatal("a row was written")
+	}
+}
