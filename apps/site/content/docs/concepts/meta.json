@@ -1,10 +1,11 @@
 {
   "title": "Concepts",
   "pages": [
-    "connectors",
-    "channels",
+    "index",
     "chats-and-sessions",
     "agents",
+    "channels",
+    "connectors",
     "memory",
     "reminders",
     "jobs",

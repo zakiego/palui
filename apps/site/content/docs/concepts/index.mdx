@@ -1,0 +1,20 @@
+---
+title: Concepts
+description: The words Palui's docs use, each in one line, with a link to the page that explains it.
+---
+
+| Word | What it means |
+|---|---|
+| Owner | You. The one person Palui takes commands and approvals from. |
+| Chat | One conversation on one channel, like your Telegram DM with the bot. See [Chats and sessions](/docs/concepts/chats-and-sessions). |
+| Session | The part of a chat the model currently sees. `/new` starts a fresh one. |
+| Turn | One round of work: Palui reads your message, calls the model and any tools, and replies. |
+| Agent | A persona Palui answers as. Palui itself is the default one. See [Agents](/docs/concepts/agents). |
+| Member | Someone you trust with one agent, like a partner or a teammate. |
+| Connector | Anything you can add, pause or remove: a channel, a model, memory or a set of tools. See [How connectors work](/docs/concepts/connectors). |
+| Channel | A connector you talk to Palui through. See [Channels](/docs/concepts/channels). |
+| Model role | Which model does which job: `default`, `fast` or `vision`. |
+| Tool class | `read`, `write` or `destructive`. It decides when Palui asks first. See [Tool classes](/docs/concepts/tool-classes). |
+| Approval | Palui waiting for your yes before a tool runs. See [Approvals](/docs/concepts/approvals). |
+| Tainted turn | A turn that read text written by someone else, like a web page. See [The taint rule](/docs/concepts/taint-rule). |
+| Outbox | The queue of messages waiting to be sent. A message leaves it only after the channel confirms it. |

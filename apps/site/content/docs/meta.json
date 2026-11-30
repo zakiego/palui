@@ -4,7 +4,10 @@
     "index",
     "getting-started",
     "dashboard",
+    "---Learn---",
     "concepts",
+    "security",
+    "---Set up---",
     "connectors",
     "self-hosting",
     "---Reference---",
@@ -12,7 +15,6 @@
     "cli",
     "api",
     "mcp-access",
-    "security",
     "troubleshooting",
     "changelog"
   ]
