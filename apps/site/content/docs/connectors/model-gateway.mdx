@@ -22,7 +22,7 @@ Kind: `model`. A model gateway is any endpoint that speaks the Anthropic Message
 
 ## Roles and failover
 
-Pick the gateway's models per role in Settings, under Models, the same way as for [CLIProxyAPI](/docs/connectors/cliproxy#roles). Each role has a chain of model connectors. On a 5xx, a 429 or a quota error, Palui tries the next one, so a second gateway makes a good fallback.
+If this is the first model connector on a new install, it takes over every role when it turns on: each role keeps its default Claude model when the gateway lists it (also as `anthropic/claude-sonnet-4.6` and the like), otherwise it gets the first model the gateway lists. That only happens while you've never saved Settings, Models and no CLIProxyAPI connector exists. Activity, Events shows what it picked. To change the picks, or for a second gateway, pick the models per role in Settings, under Models, the same way as for [CLIProxyAPI](/docs/connectors/cliproxy#roles). Each role has a chain of model connectors. On a 5xx, a 429 or a quota error, Palui tries the next one, so a second gateway makes a good fallback.
 
 ## Tools
 
@@ -30,4 +30,4 @@ None. A model connector provides models, not tools.
 
 ## Pause and remove
 
-Pausing applies from the next turn and takes the gateway out of every chain. If it was your only model connector that's on, the router sends the fixed "Model lagi off" reply until you turn one back on. Removing deletes the stored API key.
+Pausing applies from the next turn and takes the gateway out of every chain. If it was your only model connector that's on, the router answers every message with "Model lagi off. Nyalakan: `/connectors on gateway-<name>`" (the model is off, turn it on with this command), naming your gateway's id, until you turn one back on. Removing deletes the stored API key.
