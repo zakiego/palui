@@ -58,7 +58,7 @@ The rules behind it:
 - `extra_hosts` makes `host.docker.internal` resolve on Linux.
 - Logs are capped at 30 MB per container, so old lines roll off.
 
-The same binary is the admin CLI. `docker compose exec app palui --help` lists the admin commands: `owner invite`, `connectors list|on|off|connect`, `backup`, `secrets-check`, `hook create`, `mcp token|list|revoke`, `version`. Add `--json` for output a script can read. Two more aren't in that list: `healthcheck`, which the compose healthcheck runs, and `snapshot`, which copies any SQLite file while it's being written.
+The same binary is the admin CLI. `docker compose exec app palui --help` lists the admin commands: `owner invite`, `connectors list|on|off|connect`, `backup`, `secrets-check`, `hook create`, `mcp token|list|revoke`, `version`. Add `--json` for output a script can read. Two more aren't in that list: `healthcheck`, which the compose healthcheck runs, and `snapshot`, which copies any SQLite file while it's being written. See [CLI](/docs/cli) for each one.
 
 There's no shell in the container, so `docker compose exec app sh` doesn't work. To read `/health` from inside, run `docker compose exec app palui healthcheck --print`. For file work on the volume, start a throwaway container that borrows it:
 

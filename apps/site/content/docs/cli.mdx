@@ -1,0 +1,143 @@
+---
+title: CLI
+description: The palui admin commands you run on the Docker host, with what each one prints.
+---
+
+The same `palui` binary that runs the server is the admin CLI. Run it inside the container:
+
+```bash
+docker compose exec app palui --help
+```
+
+Commands read `DATA_DIR` and `MASTER_KEY` from the container, so they work on the live database. The `connectors` commands that change something also poke the running server so it picks the change up at once. When the server isn't running, it says so and the change applies at the next start:
+
+```text
+The server isn't running or didn't answer, so it picks this up when it starts. Check docker compose logs.
+```
+
+Add `--json` to any command for one line of JSON a script can read. The result goes to stdout and notes go to stderr, so you can pipe the output.
+
+## owner invite
+
+Prints a single-use link to the owner page. It works once, for 15 minutes.
+
+```bash
+docker compose exec app palui owner invite
+```
+
+```text
+https://palui.example.com/app/invite/B-X02flQGOD_2kEhHWEcE7pXx_dicr5H
+Owner link. Works once, for 15 minutes.
+```
+
+Once an owner exists, the same command makes a recovery link. Using it removes every old passkey and signs out other sessions. MCP tokens and OAuth connections stay. See [Security](/docs/security#dashboard-access).
+
+## connectors
+
+```bash
+docker compose exec app palui connectors list
+docker compose exec app palui connectors off telegram
+docker compose exec app palui connectors on telegram
+```
+
+`list` prints one line per connector: its id, kind and state.
+
+```text
+cliproxy             model    on
+recall               memory   connecting
+telegram             channel  on
+whatsapp             channel  error (unlinked)
+```
+
+`off` pauses a connector and keeps its credentials. `on` resumes it.
+
+`connectors connect` saves and switches on a connector without the dashboard. `--set` sets a config field and can repeat. `--secret-stdin` reads one secret field from stdin, so it stays out of your shell history:
+
+```bash
+docker compose exec -T app palui connectors connect telegram --secret-stdin botToken < token.txt
+docker compose exec -T app palui connectors connect gateway --id gateway-work \
+  --set baseUrl=https://llm.example.com --secret-stdin apiKey < key.txt
+```
+
+```text
+gateway-work saved and switched on
+```
+
+`<type>` is the connector type, like `telegram`, `cliproxy` or `gateway`. `--id` names a second connector of a type that allows several. The field names are the connector's config keys, like `baseUrl` and `apiKey`.
+
+## backup
+
+```bash
+docker compose exec app palui backup /data/backups/palui.db.gz
+```
+
+```text
+backup /data/backups/palui.db.gz 16143 bytes (db 843776 bytes)
+```
+
+A gzipped copy of the database, safe while the server runs. The path is inside the container, so write under `/data` to keep it on the volume. See [Backups](/docs/self-hosting/backups).
+
+## snapshot
+
+```bash
+docker compose exec app palui snapshot /data/wa/whatsapp.db /data/backups/wa-whatsapp.db.gz
+```
+
+The same consistent gzipped copy for any SQLite file, like the WhatsApp session stores under `/data/wa/`. It isn't in `--help`.
+
+## secrets-check
+
+```bash
+docker compose exec app palui secrets-check
+```
+
+```text
+decrypted 2 secrets in 1 connectors and 0 hook secrets
+```
+
+Decrypts every stored secret with `MASTER_KEY` and prints only the counts. It exits 1 if any secret fails, which means the key changed. `--require-some` also fails when there was nothing to decrypt, since an empty check proves nothing about the key.
+
+## hook create
+
+```bash
+docker compose exec app palui hook create Deploys --chat <chatId> --mode forward
+```
+
+```text
+https://palui.example.com/api/hooks/Scc57PUNeVkO1Uq1
+phk_...
+```
+
+Creates an inbound webhook and prints its URL and secret. The secret is shown once. `--mode` is `forward` (the default), `summarize` or `flow`. Chat ids are on the Chats page. See [Inbound webhooks](/docs/connectors/webhooks).
+
+## mcp
+
+```bash
+docker compose exec app palui mcp token "agent on my laptop"
+docker compose exec app palui mcp list
+docker compose exec app palui mcp revoke <id>
+```
+
+`token` creates a personal token for the `/mcp` server and prints it once. `list` shows personal tokens and OAuth connections with their ids. `revoke` stops one at once. They need an owner who has signed in. See [MCP access](/docs/mcp-access).
+
+## healthcheck
+
+```bash
+docker compose exec app palui healthcheck --print
+```
+
+Calls `GET /health` on the server inside the container and exits 0 only on a 200. The compose healthcheck runs it. `--print` writes the body to stdout whatever the status, which is how you read [`/health`](/docs/api#get-health) from the host, since the image has no shell. `--port` and `--timeout` (default `4s`) override the defaults. It isn't in `--help`.
+
+## version
+
+```bash
+docker compose exec app palui version
+```
+
+```text
+palui 0.18.0
+```
+
+## For contributors
+
+`palui dev` (fixture data and stand-in connectors) and `palui eval-reminders` (a live reminder parse eval that calls a model) are for working on Palui itself. See `CONTRIBUTING.md` in the repo.

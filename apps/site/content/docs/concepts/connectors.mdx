@@ -57,15 +57,18 @@ The runtime's connector supervisor compares what you asked for (the stored conne
 ## Three ways to flip a connector
 
 1. Dashboard: the card Switch pauses and resumes. The connector page connects, configures, tests and removes.
-2. Chat, owner only: `/connectors` lists every connector with its state, and `/connectors off <id>` or `/connectors on <id>` flips one. Connect and remove stay in the dashboard. See [Chat commands](/docs/chat-commands).
+2. Chat, owner only: `/connectors` lists every connector with its state, and `/connectors off <id>` or `/connectors on <id>` flips one. Connect and remove are in the dashboard, or `palui connectors connect` from the CLI. See [Chat commands](/docs/chat-commands).
 3. CLI on the Docker host:
 
 ```bash
 docker compose exec app palui connectors list
 docker compose exec app palui connectors on <id>
 docker compose exec app palui connectors off <id>
+docker compose exec -T app palui connectors connect <type> --secret-stdin <field> < secret.txt
 ```
+
+See [CLI](/docs/cli) for every command.
 
 ## Secrets
 
-Connector secrets (API keys, bot tokens) are entered in the dashboard only. They're encrypted at rest with your `MASTER_KEY` and are write-only: you can replace one, but never read it back. The UI shows them masked, like `rcl_••••a91f`. Logs redact known key and bot-token patterns. See [Security](/docs/security).
+Connector secrets (API keys, bot tokens) are entered in the dashboard, or over stdin with the CLI. They're encrypted at rest with your `MASTER_KEY` and are write-only: you can replace one, but never read it back. The UI shows them masked, like `rcl_••••a91f`. Logs redact known key and bot-token patterns. See [Security](/docs/security).
