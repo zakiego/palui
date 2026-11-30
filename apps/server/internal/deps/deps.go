@@ -28,6 +28,7 @@ import (
 	"github.com/zakiego/palui/apps/server/internal/outbound"
 	"github.com/zakiego/palui/apps/server/internal/proactive"
 	"github.com/zakiego/palui/apps/server/internal/reminders"
+	"github.com/zakiego/palui/apps/server/internal/retention"
 	"github.com/zakiego/palui/apps/server/internal/settings"
 	"github.com/zakiego/palui/apps/server/internal/strx"
 	"github.com/zakiego/palui/apps/server/internal/tools"
@@ -179,6 +180,8 @@ func Build(o Options) *Built {
 	}
 	we := watches.NewEngine(watches.Options{DB: o.DB, Log: log.Child(logx.Fields{"component": "watches"}), Clock: o.Clock, Check: WatchTurn(o.RunTurn), Serial: o.WatchesSerial})
 	exts = append(exts, we)
+	// Age pruning: events, tool call arguments and results, media bytes.
+	exts = append(exts, retention.New(o.DB, log.Child(logx.Fields{"component": "retention"})))
 	exts = append(append(exts, o.Extensions...), ob)
 	sched := reminders.NewScheduler(reminders.SchedulerOptions{
 		DB:     o.DB,

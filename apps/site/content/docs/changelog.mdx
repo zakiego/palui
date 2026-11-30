@@ -40,6 +40,7 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 
 ### Self-hosting
 
+- Fixed: the server prunes old history daily: message media after 14 days, tool call details after 30, events after 90. ([#85](https://github.com/zakiego/palui/pull/85))
 - Fixed: the Docker image builds again on Node 26, which no longer ships corepack. ([#66](https://github.com/zakiego/palui/pull/66))
 - Changed: `env.example` leaves `MASTER_KEY` empty, so a forgotten key stops the server instead of using a placeholder. ([#69](https://github.com/zakiego/palui/pull/69))
 - Fixed: `LOG_LEVEL` works again, so `LOG_LEVEL=debug` shows debug logs. ([#81](https://github.com/zakiego/palui/pull/81))

@@ -240,18 +240,52 @@ func (e *Engine) PruneContextMedia(now int64) {
 
 // PruneContextMedia is one pass of the prune: the rows it cleared.
 func PruneContextMedia(q db.Q, now int64) (int, error) {
-	type row struct {
-		id      string
-		content db.RawJSON
-	}
-	rs, err := q.Query("SELECT id, content FROM messages WHERE status = 'context' AND created_at < ? AND content LIKE '%\"data\":\"_%' LIMIT ?", now-ContextMediaKeepMs, contextPruneBatch)
-	list, err := db.All(rs, err, func(s db.Scanner) (row, error) {
-		var r row
-		return r, s.Scan(&r.id, &r.content)
-	})
+	rs, err := q.Query("SELECT rowid, id, content FROM messages WHERE status = 'context' AND created_at < ? AND content LIKE '%\"data\":\"_%' LIMIT ?", now-ContextMediaKeepMs, contextPruneBatch)
+	list, err := db.All(rs, err, scanMediaRow)
 	if err != nil {
 		return 0, err
 	}
+	return clearMediaBytes(q, list)
+}
+
+// ClearMediaBefore clears the media bytes of every finished message (handled,
+// ignored or group talk) created before cutoff, batch rows at a time, and
+// returns how many it changed. A pending message keeps its media: its turn
+// hasn't read it yet. Like the group talk prune, each entry stays, marked
+// expired, so a reply to it says why the photo is gone.
+func ClearMediaBefore(q db.Q, cutoff int64, batch int) (int, error) {
+	cleared := 0
+	var after int64
+	for {
+		rs, err := q.Query("SELECT rowid, id, content FROM messages WHERE rowid > ? AND status IN ('handled', 'ignored', 'context') AND created_at < ? AND content LIKE '%\"data\":\"_%' ORDER BY rowid LIMIT ?", after, cutoff, batch)
+		list, err := db.All(rs, err, scanMediaRow)
+		if err != nil {
+			return cleared, err
+		}
+		n, err := clearMediaBytes(q, list)
+		cleared += n
+		if err != nil || len(list) < batch {
+			return cleared, err
+		}
+		after = list[len(list)-1].rowid
+	}
+}
+
+// mediaRow is a message whose content may still carry media bytes.
+type mediaRow struct {
+	rowid   int64
+	id      string
+	content db.RawJSON
+}
+
+func scanMediaRow(s db.Scanner) (mediaRow, error) {
+	var r mediaRow
+	return r, s.Scan(&r.rowid, &r.id, &r.content)
+}
+
+// clearMediaBytes empties the data of every media entry in the rows and marks
+// it expired. It returns how many rows it changed.
+func clearMediaBytes(q db.Q, list []mediaRow) (int, error) {
 	cleared := 0
 	for _, r := range list {
 		o, err := jsonx.ParseObject(r.content)

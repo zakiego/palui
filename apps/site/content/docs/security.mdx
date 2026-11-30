@@ -55,16 +55,22 @@ recall auto-save stores only your messages and the final replies. It never store
 
 ## Retention
 
-Messages, runs, tool calls and events stay in the database. Nothing prunes them by age yet. Compaction only removes old messages from the model's context.
-
-Palui deletes only these by age:
+Once a day the scheduler prunes history by age:
 
 | Data | Kept for |
 |---|---|
 | Photos from group talk the agent keeps as context | 24 hours |
+| Photos, voice notes and files inside chat messages | 14 days. The message stays, and its media is marked expired, so a reply to it says why the photo is gone. |
+| Tool call arguments and results | 30 days. The call itself (tool, status, timing) stays in the run history. |
+| Events (connector status changes, errors and other log entries) | 90 days |
 | Files a chat's auto-save kept | The retention you picked for that chat (30 days by default) |
 | Ended watches, proactive nudges and ticks | 30 days |
 | WhatsApp inbox chats with no activity | 30 days |
+| Flow step inputs and outputs, flow runs | 30 days and 180 days |
+
+Message text and runs stay in the database. Compaction only removes old messages from the model's context, not from the database.
+
+The prune never touches what delivery still needs: a message waiting for its turn keeps its media, a tool call waiting for approval keeps its arguments, and outbox rows and reminders are never pruned by age.
 
 Saved attachments stay until you delete them. Files a chat's auto-save kept are deleted after the retention you picked for that chat (30 days by default), unless you chose to keep them.
 
