@@ -15,6 +15,8 @@ A job is a prompt that runs on a schedule, like "every day at 07:00, brief me". 
 | Model role | Which model role runs it (see [CLIProxyAPI](/docs/connectors/cliproxy#roles)) |
 | Daily token cap | A per-job cap on tokens per day, on top of the global caps |
 
+<Screenshot name="app-jobs-desktop" alt="The Jobs page: the Daily briefing job with its schedule, next run and last result, a paused heartbeat job, and the Run now, on and off, and edit controls" />
+
 ## How a job runs
 
 At its scheduled time a job runs as a normal agent turn with the trigger `schedule`. The result goes to the target chat through the outbox, the same way a reply does. Every run is recorded, and the Jobs page shows the next run, the last result, and the Run now and Pause buttons.

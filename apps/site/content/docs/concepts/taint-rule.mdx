@@ -21,6 +21,8 @@ Each agent has a switch on its Tools tab: "Ask before writes after reading outsi
 - After reading another agent's chats or memory, every `write` and `destructive` call asks, even one you set to allow. Anyone in a group with an agent can write a line there and wait for Palui to read it.
 - A tool result stays in the conversation, and Palui shows it to the model again on the next turns. So writes keep asking while that result is in the history Palui sends. A past call to a tool the turn no longer has (its connector paused, say) counts as untrusted.
 
+<Screenshot name="app-agent-tools-desktop" alt="An agent's Tools tab with the Ask before writes after reading outside content switch, off by default" />
+
 The trade-off: with the switch on you're protected from a page that tells the model to change something, but the same tool can run one time and ask the next, depending on what the conversation read before. Every approval says why it asked, so you can tell which case it was.
 
 A tool's own rule (a message to a contact, an HTTP API set to ask) asks whatever this switch says.

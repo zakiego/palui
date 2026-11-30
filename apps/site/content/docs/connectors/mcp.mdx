@@ -39,6 +39,8 @@ Each server gets an instance id like `mcp-<slug>`, and its tools reach the model
   A turn loads about 64 tools up front. With more servers on, Palui loads the rest when it needs them: it searches by keyword with `palui__search_tools`, then calls what it found, and those tools stay loaded for the rest of the conversation. That costs one extra step the first time, so turning off tools you don't use still helps.
 </Callout>
 
+<Screenshot name="app-mcp-tools-desktop" alt="An MCP connector's page: each tool with its class and a switch" />
+
 ## Global or chosen agents
 
 An MCP server is global by default: every agent gets its tools. It can also belong to chosen agents, and then only they get its tools. Open the connector and pick "Chosen agents" under "Who can use it". From an agent's Tools tab you can switch a server between global and that agent, or press "Add MCP" to add one that agent owns.
