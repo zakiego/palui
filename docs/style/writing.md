@@ -59,6 +59,12 @@ Patterns to avoid:
 - When a fact is missing, write `TODO` in its place and ask. Don't fill the gap.
 - No invented customers, users, quotes, prices or numbers.
 
+## Project status
+
+- A project is experimental until the maintainer calls it beta. It says so in three places: a `> [!NOTE]` block in the README right under the links line, an "Experimental" tag above the landing page headline, and an info callout titled "Experimental" at the top of the docs overview.
+- Keep the tone calm. Say it's still early and things may change between releases, then one plain line on what to be careful with in that product. No warning icons and no alarm words.
+- The label comes off only when the maintainer calls the project beta, in the same PR on all three places.
+
 ## Private details
 
 - No secrets, tokens, home directory paths, internal hostnames, IP addresses or machine names in code, docs, tests, fixtures or screenshots. Say "the Docker host" and "your tunnel".

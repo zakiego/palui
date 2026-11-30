@@ -71,7 +71,7 @@ One page, in this order:
 
 1. A skip link.
 2. The header.
-3. Hero: the headline, one sentence, one or two pills, then the hero visual in a framed stage. Nothing sits above the headline. The primary pill goes to the docs.
+3. Hero: the "Experimental" tag while the project is experimental (`writing.md`, Project status), the headline, one sentence, one or two pills, then the hero visual in a framed stage. Only that tag sits above the headline. The primary pill goes to the docs. The tag is a pill with a small amber dot and the one word "Experimental", nothing more.
 4. One to three middle sections, each split from the next by a full-width hairline. Each has a name, and every card in it links to the docs page that explains it.
 5. Closing: a centered title and two 44px pills, the docs first.
 6. The footer.
