@@ -3,27 +3,32 @@ title: Getting started
 description: Install Palui Agent with Docker Compose, create the owner account, connect a model and Telegram, and send the first message.
 ---
 
-You need a server with Docker and Docker Compose, a model provider (CLIProxyAPI, or any OpenAI- or Anthropic-compatible endpoint), and a Telegram bot token. Plan on about 15 minutes.
+You need a machine with Docker and Docker Compose, a model provider (see step 3) and a Telegram account. For a server, you also need a host name that reaches it over HTTPS: a reverse proxy like Caddy, or a tunnel like Cloudflare Tunnel or Tailscale, pointed at `127.0.0.1:4802`. To try it on your own computer first, skip that and use `http://localhost:4802`. Plan on about 15 minutes.
 
 <Steps>
 <Step>
 
 ### Install with Docker Compose
 
-Clone the repository and create a `.env` file next to `compose.yaml` with two keys (`env.example` in the repository lists every setting):
+Clone the repository and copy the example settings file:
 
 ```bash
 git clone https://github.com/zakiego/palui.git
 cd palui
-openssl rand -base64 32   # for MASTER_KEY
+cp env.example .env
+openssl rand -base64 32   # paste this as MASTER_KEY in .env
 ```
 
-```bash
+Then set the two keys in `.env`:
+
+```bash title=".env"
 MASTER_KEY=<output of openssl rand -base64 32>
-APP_URL=https://palui.example.com
+APP_URL=http://localhost:4802
 ```
 
-`APP_URL` is the public origin of your dashboard. Use a host name, not an IP address: passkeys need one. Save a copy of `MASTER_KEY` in your password manager: every connector secret is encrypted with it, and a backup is useless without it.
+`APP_URL` is the address you'll type in the browser. On your own computer that's `http://localhost:4802`. On a server it's your host name, like `https://palui.example.com`, and your proxy or tunnel forwards it to `127.0.0.1:4802` (see [HTTPS and tunnel](/docs/self-hosting/tunnel)). It must be HTTPS on a host name or `localhost`: passkeys don't work on an IP address or on plain HTTP.
+
+Save a copy of `MASTER_KEY` in your password manager: every connector secret is encrypted with it, and a backup is useless without it (see [Backups](/docs/self-hosting/backups)).
 
 Then build and start it:
 
@@ -31,7 +36,7 @@ Then build and start it:
 docker compose up -d --build --wait
 ```
 
-`--wait` returns once the service is healthy, and fails if it doesn't come up. See [Self-hosting](/docs/self-hosting) for what runs inside it.
+`--wait` returns once the service is healthy, and fails if it doesn't come up. Check it: `curl http://127.0.0.1:4802/health` answers with `"ok":true`. See [Self-hosting](/docs/self-hosting) for what runs inside it.
 
 </Step>
 <Step>
