@@ -43,7 +43,7 @@ Remove sits in the danger area of the connector page. It always asks first, and 
 |---|---|
 | Pausing mid-turn | Applies from the next turn. Tool calls already running finish. |
 | Pausing the Reminders skill | Hides its tools only. Reminders already set still fire. The card says so. |
-| The only model connector is paused | The router replies with fixed text: "Model lagi off. Nyalakan: `/connectors on cliproxy`" (the model is off, turn it on with this command). Plain reminders and commands keep working. |
+| The only model connector is paused | The router replies with fixed text: "Model lagi off. Nyalakan: `/connectors on cliproxy`" (the model is off, turn it on with this command). The text names `cliproxy` whichever model connector you use. Plain reminders and commands keep working. |
 | Channel paused with outbox rows waiting | Rows wait without using up attempts. They send on resume. |
 | Channel removed with rows waiting | Rows go to the fallback channel if one is on. Otherwise they're cancelled, with an event logged. |
 | `/connectors off telegram` sent from Telegram | Allowed only when another channel or the dashboard is reachable. The reply says how to undo it. Otherwise it's refused. |

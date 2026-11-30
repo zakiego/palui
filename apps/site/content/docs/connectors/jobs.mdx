@@ -3,7 +3,7 @@ title: Jobs
 description: The built-in Jobs skill runs agent prompts on a schedule, including the daily briefing and the heartbeat preset.
 ---
 
-Kind: `skill`. Built in. Jobs run a prompt on a schedule as an agent turn and send the result to a chat. The rules (schedules, tool restrictions, caps) are on the [Jobs concept page](/docs/concepts/jobs).
+Kind: `skill`. Built in, shown as "Scheduled jobs" in the dashboard. Jobs run a prompt on a schedule as an agent turn and send the result to a chat. The rules (schedules, tool restrictions, caps) are on the [Jobs concept page](/docs/concepts/jobs).
 
 ## Connect
 
@@ -17,7 +17,6 @@ Nothing to set up. Create jobs on the Jobs page. A job needs a model connector t
 | Schedule | RRULE, plus an IANA zone (default `UTC` until you pick one in Settings) |
 | Prompt | What the agent should do each run |
 | Target chat | Where the result goes |
-| Tool scope | Which connectors' tools it may use. Never `destructive` tools. `write` tools need approval. |
 | Model role | Which model role runs it |
 | Daily token cap | Per job, on top of the global caps |
 
@@ -39,7 +38,7 @@ The heartbeat is a job that runs every 30 minutes from 08:00 to 22:00. It reads 
 
 ## Tools
 
-Jobs don't add tools for the model. A job uses the tools of the connectors in its tool scope.
+One tool: `list_jobs` (read) lists jobs with their schedule, next run and last result. Jobs are created and edited on the Jobs page. A job can use the tools of every connector that's on. Never `destructive` tools; `write` tools need approval.
 
 ## Pause and remove
 

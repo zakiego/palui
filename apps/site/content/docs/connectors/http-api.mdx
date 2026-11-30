@@ -58,7 +58,7 @@ Limits: the agent sees at most about 16,000 characters of the body, Palui reads 
 - The agent can't set framing headers, `range`, or method overrides (`x-http-method-override`, `x-http-method`, `x-method-override`), so a read can't turn into a delete on servers that honor them.
 - With `allow`, reads run on their own. A write still asks, unless the agent's tool permission for `http_request_write` is allow.
 - A flow can't use an `ask` connector for a read, since nobody is there to say yes. A flow write step with an `ask` connector asks on every run.
-- Shared chats never get these tools: they hold your keys, so they're `shared` data. To give one agent a key and not the others, set "Which agents" on the connector.
+- Shared chats never get these tools: they hold your keys, so they're `shared` data. To give one agent a key and not the others, set "Who can use it" on the connector to "Chosen agents".
 
 ## Pause and remove
 

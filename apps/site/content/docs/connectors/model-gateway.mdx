@@ -9,16 +9,16 @@ Kind: `model`. A model gateway is any endpoint that speaks the OpenAI or Anthrop
 
 1. On the Connectors page, add a Model gateway and give it a name. The name becomes part of its id.
 2. Enter the base URL: the address before `/v1`, like `https://openrouter.ai/api` or `http://litellm:4000`.
-3. Paste the API key and pick a protocol per role.
-4. Press Test. It calls `GET /v1/models`, then makes a 1-token call for each role this gateway serves. A working connector shows the model list.
+3. Paste the API key and press **Connect**.
+4. Once it says On, press **Test**. On only means it started, Test is what calls the endpoint: `GET /v1/models`, then a 1-token call for each role this gateway serves.
 
 ## Settings
 
 | Field | Default | Notes |
 |---|---|---|
-| Base URL | | Required. Palui adds `/v1/models`, `/v1/messages` or `/v1/chat/completions`. |
+| Base URL | | Required. Palui adds `/v1/models` and `/v1/messages`. |
 | API key | | Secret. Write-only, shown masked. Sent as `Authorization: Bearer` and as `x-api-key`. |
-| Protocol per role | `anthropic` | `anthropic` uses `/v1/messages`, `openai` uses `/v1/chat/completions`. |
+| Protocol | `anthropic` | Not in the dashboard form, and `palui connectors connect --set` only takes plain text values, so it can't set it either. Palui calls `/v1/messages` (the Anthropic format) for every role. |
 
 ## Roles and failover
 
