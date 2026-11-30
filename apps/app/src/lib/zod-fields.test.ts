@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
+import cliproxy from "@/shared/connectors/cliproxy/manifest"
 import { describeField, type FieldStep, wizardFieldInfo, wizardInitialValues, wizardPayload } from "./zod-fields"
 
 // A boolean wizard step, inline so this test doesn't depend on any manifest.
@@ -47,5 +48,26 @@ describe("boolean config fields in the connector wizard", () => {
     expect(junk).toEqual({ port: "80a" })
     expect(JSON.parse(JSON.stringify(junk))).toEqual(junk)
     expect(m.config.shape.port.safeParse(junk.port).success).toBe(false)
+  })
+})
+
+describe("dotted fields reach into an object config field", () => {
+  const m = cliproxy
+  const steps = m.setup.filter((s): s is FieldStep => "field" in s && s.field.startsWith("protocols."))
+
+  it("shows each role's protocol as a select defaulting to anthropic", () => {
+    expect(steps.map((s) => s.field)).toEqual(["protocols.default", "protocols.fast", "protocols.vision"])
+    for (const s of steps) expect(wizardFieldInfo(m, s)).toMatchObject({ kind: "enum", options: ["anthropic", "openai"], defaultValue: "anthropic", secret: false })
+  })
+
+  it("starts from the stored nested value, then the default", () => {
+    expect(wizardInitialValues(m, { protocols: { fast: "openai" } })).toMatchObject({ "protocols.default": "anthropic", "protocols.fast": "openai", "protocols.vision": "anthropic" })
+  })
+
+  it("saves the whole protocols object the schema accepts", () => {
+    const values = wizardInitialValues(m, { baseUrl: "http://proxy:8317", protocols: { vision: "openai" } })
+    const { config } = wizardPayload(m, values)
+    expect(config).toEqual({ baseUrl: "http://proxy:8317", protocols: { default: "anthropic", fast: "anthropic", vision: "openai" } })
+    expect(m.config.safeParse(config).success).toBe(true)
   })
 })
