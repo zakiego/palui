@@ -75,8 +75,12 @@ If the old key is gone, enter each connector secret again and make new hooks. Se
 
 ## Removing Palui
 
+<Callout type="warn" title="This deletes everything">
+  `-v` deletes the volume, which holds the database, the WhatsApp session and every file. Take a [backup](/docs/self-hosting/backups) first if you might want it back.
+</Callout>
+
 ```bash
 docker compose down -v
 ```
 
-`-v` deletes the volume, which holds the database, the WhatsApp session and every file. Take a [backup](/docs/self-hosting/backups) first if you might want it back. Then unlink the device in WhatsApp (Linked devices) and revoke the bot token with @BotFather in Telegram.
+Then unlink the device in WhatsApp (Linked devices) and revoke the bot token with @BotFather in Telegram.
