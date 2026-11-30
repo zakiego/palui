@@ -32,6 +32,10 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 - Added: `fetch_page` takes `find` and returns only matching lines, so long pages and long lists cost far fewer tokens. ([#65](https://github.com/zakiego/palui/pull/65))
 - Fixed: The Model gateway card says Anthropic-compatible endpoint, no longer OpenAI, matching what works today. ([#84](https://github.com/zakiego/palui/pull/84))
 
+### Dashboard
+
+- Fixed: The Home checklist counts a model after a passed Test or a turn, says hi after a reply, and counts the web chat. ([#88](https://github.com/zakiego/palui/pull/88))
+
 ### Self-hosting
 
 - Fixed: the Docker image builds again on Node 26, which no longer ships corepack. ([#66](https://github.com/zakiego/palui/pull/66))

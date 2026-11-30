@@ -48,8 +48,13 @@ type Budgets struct {
 }
 
 type FirstRun struct {
+	// Set by the web chat's first send. The checklist no longer reads it: "Say
+	// hi" waits for a reply.
 	SaidHi    bool `json:"saidHi"`
 	Dismissed bool `json:"dismissed"`
+	// A model connector passed its Test, which counts "Connect a model" done
+	// before the first turn.
+	ModelTested bool `json:"modelTested,omitempty"`
 }
 
 // Outbound is messages to contacts on the owner's behalf.
