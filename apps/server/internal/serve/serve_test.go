@@ -267,3 +267,20 @@ func TestAPanickingConnectorLeavesTheServerUp(t *testing.T) {
 		t.Fatal(status)
 	}
 }
+
+func TestNewLoggerFollowsLogLevel(t *testing.T) {
+	var lines []string
+	sink := func(s string) { lines = append(lines, s) }
+
+	t.Setenv("LOG_LEVEL", "")
+	serve.NewLogger(sink).Debug("hidden")
+	if len(lines) != 0 {
+		t.Fatal(lines)
+	}
+
+	t.Setenv("LOG_LEVEL", "debug")
+	serve.NewLogger(sink).Debug("shown")
+	if len(lines) != 1 || !strings.Contains(lines[0], `"level":"debug"`) || !strings.Contains(lines[0], `"service":"palui"`) {
+		t.Fatal(lines)
+	}
+}

@@ -112,3 +112,44 @@ func TestLoggerWritesRedactedJSONLines(t *testing.T) {
 	}
 	logx.Silent.Error("nothing")
 }
+
+func TestEmptyLevelReadsLogLevel(t *testing.T) {
+	cases := []struct {
+		env  string
+		want []string
+	}{
+		{"", []string{"info", "warn", "error"}},
+		{"debug", []string{"debug", "info", "warn", "error"}},
+		{" DEBUG ", []string{"debug", "info", "warn", "error"}},
+		{"warn", []string{"warn", "error"}},
+		{"error", []string{"error"}},
+		{"verbose", []string{"info", "warn", "error"}},
+	}
+	for _, c := range cases {
+		t.Setenv("LOG_LEVEL", c.env)
+		var got []string
+		l := logx.New(nil, func(s string) {
+			var rec map[string]any
+			if err := json.Unmarshal([]byte(s), &rec); err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, rec["level"].(string))
+		}, "")
+		l.Debug("d")
+		l.Info("i")
+		l.Warn("w")
+		l.Error("e")
+		if strings.Join(got, ",") != strings.Join(c.want, ",") {
+			t.Errorf("LOG_LEVEL=%q wrote %v, want %v", c.env, got, c.want)
+		}
+	}
+}
+
+func TestExplicitLevelIgnoresLogLevel(t *testing.T) {
+	t.Setenv("LOG_LEVEL", "debug")
+	var lines []string
+	logx.New(nil, func(s string) { lines = append(lines, s) }, logx.Info).Debug("hidden")
+	if len(lines) != 0 {
+		t.Fatal(lines)
+	}
+}
