@@ -18,6 +18,7 @@ None in v1.
 Two tools, both marked untrusted and both open to guests in a shared chat:
 
 - `fetch_page` fetches a URL and returns the page's readable text, plus up to 8 picture links found on the page (`images`): the page's own preview image (`og:image`, `twitter:image`) first, then its pictures in order, without logos, icons, tracking pixels, SVG and inline data. The agent can pass one to `send_media` to send it into the chat.
+- `fetch_page` also takes `find`: words or phrases separated by `|` (for example `Banjarbaru|Kalimantan Selatan`). It then returns only the lines that contain one of them, each with the line around it, from the whole page rather than the first 12k characters. The agent uses it to check a long page, or many pages of a list, without reading every word.
 - `search_web` searches the web through DuckDuckGo's plain HTML results page and returns up to 8 results (title, link, snippet). No key needed.
 
 ## Safety
