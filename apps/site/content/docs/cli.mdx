@@ -15,7 +15,7 @@ Commands read `DATA_DIR` and `MASTER_KEY` from the container, so they work on th
 The server isn't running or didn't answer, so it picks this up when it starts. Check docker compose logs.
 ```
 
-Add `--json` to any command except `healthcheck` and `version` for one line of JSON a script can read. The result goes to stdout and notes go to stderr, so you can pipe the output.
+Add `--json` to any command except `healthcheck`, `version` and `mcp revoke` for one line of JSON a script can read. The result goes to stdout and notes go to stderr, so you can pipe the output.
 
 ## owner invite
 
