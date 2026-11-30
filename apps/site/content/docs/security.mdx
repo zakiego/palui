@@ -46,7 +46,7 @@ recall auto-save stores only your messages and the final replies. It never store
 
 ## Network
 
-- The app is bound to `127.0.0.1` on the Docker host and reached through your tunnel.
+- The app is bound to `127.0.0.1` on the Docker host and reached through your tunnel or reverse proxy.
 - Palui is one process, so there's no internal API between services to protect.
 - An SSRF guard sits in front of every fetch the agent can steer, so a page or a prompt can't make Palui read internal addresses.
 

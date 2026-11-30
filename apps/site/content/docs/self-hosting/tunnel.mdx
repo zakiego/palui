@@ -1,27 +1,31 @@
 ---
-title: Tunnel
-description: How requests reach the app through a Cloudflare Worker and a tunnel, and how containers reach services on the Docker host.
+title: HTTPS and tunnel
+description: Put HTTPS in front of the app with a reverse proxy or a tunnel, and reach services on the Docker host from the container.
 ---
 
-The app listens only on the Docker host's loopback interface. Nothing on the host is opened to the internet. Public traffic arrives through a Cloudflare Tunnel, with a small Worker in front that splits the app from the docs site.
+The app listens only on `127.0.0.1:4802` on the Docker host. To use it you put something in front that serves it over HTTPS on a host name, then set `APP_URL` in `.env` to that address. Passkeys need HTTPS, so this step isn't optional outside of `localhost`.
 
-## Edge routing
+Any of these works. Pick one.
 
-<EdgeRoutingDiagram>
-  A request to your domain first hits a Cloudflare Worker. Requests for /app, /api, /health and /mcp (with its OAuth discovery documents) are sent through your tunnel to the app on the Docker host. Every other path is served by Cloudflare Pages, which hosts this documentation site.
-</EdgeRoutingDiagram>
-
-| Path | Goes to |
+| Option | Good when |
 |---|---|
-| `/app` | The app (dashboard) through the tunnel |
-| `/api`, including `/api/auth` and `/api/hooks` | The app through the tunnel |
-| `/health` | The app through the tunnel |
-| `/mcp`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` | The app through the tunnel ([MCP access](/docs/mcp-access)) |
-| Everything else | Cloudflare Pages (the landing page and these docs) |
+| Cloudflare Tunnel | You have a domain on Cloudflare and don't want to open a port |
+| Caddy or another reverse proxy | The host has a public IP, or you only use it on your LAN with your own certificate |
+| Tailscale Serve | Only your own devices need to reach it |
 
-The landing page and docs are indexable. The app's routes are `noindex`. On your own instance, use your own domain in place of `palui.zakiego.com`, and set `APP_URL` in `.env` to match.
+With Caddy, the whole config is:
 
-## The tunnel rule
+```text
+palui.example.com {
+  reverse_proxy 127.0.0.1:4802
+}
+```
+
+Whatever you use, forward the whole site to the app (no path rules needed), don't buffer responses (the dashboard uses server-sent events on `/api/events/stream` and `/api/chat/stream`), and keep port 4802 off the public interface. The app redirects `/` to `/app` itself.
+
+## Cloudflare Tunnel
+
+### The tunnel rule
 
 The tunnel needs one rule: forward to the app's loopback port on the Docker host. With `cloudflared`, that's one ingress entry:
 
@@ -44,3 +48,25 @@ Model providers and recall usually run on the same machine as Palui. From inside
 | recall | `http://host.docker.internal:4800` |
 
 These are the connector defaults. Change them in each connector's settings if your services listen elsewhere.
+
+On Linux, `host.docker.internal` is the Docker bridge address, not the host's loopback. A service that listens only on `127.0.0.1` isn't reachable from the container. Make it listen on the bridge address (often `172.17.0.1`) and keep your firewall closed to the outside.
+
+## Hosting a site on the same host name (optional)
+
+You only need this if you also serve another site on the same host name. The app works without it.
+
+A small Cloudflare Worker in front can split the app from a static site:
+
+<EdgeRoutingDiagram>
+  A request to your domain first hits a Cloudflare Worker. Requests for /app, /api, /health and /mcp (with its OAuth discovery documents) are sent through your tunnel to the app on the Docker host. Every other path is served by Cloudflare Pages, which hosts the static site.
+</EdgeRoutingDiagram>
+
+| Path | Goes to |
+|---|---|
+| `/app` | The app (dashboard) through the tunnel |
+| `/api`, including `/api/auth` and `/api/hooks` | The app through the tunnel |
+| `/health` | The app through the tunnel |
+| `/mcp`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` | The app through the tunnel ([MCP access](/docs/mcp-access)) |
+| Everything else | Cloudflare Pages (your static site) |
+
+The app's routes are `noindex`. Set `APP_URL` to the host name you use.

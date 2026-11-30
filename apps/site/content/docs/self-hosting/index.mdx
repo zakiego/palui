@@ -25,7 +25,7 @@ services:
     environment:
       DATA_DIR: /data
     ports:
-      - "127.0.0.1:4802:3000" # loopback only, your tunnel connects here
+      - "127.0.0.1:4802:3000" # loopback only, your proxy or tunnel connects here
     volumes:
       - palui-data:/data
     healthcheck:
@@ -44,7 +44,7 @@ The rules behind it:
 - One service. The image is about 37 MB: a distroless base (CA certificates, no shell or package manager) and the `palui` binary with the dashboard built in.
 - The healthcheck is liveness only: `/health` answers 200 unless the database schema is newer than the code. Connector state goes in the `/health` body, never in the exit code, so a WhatsApp outage can't fail a deploy.
 - `stop_grace_period: 60s`. On SIGTERM the server drains: it stops taking new turns, finishes the current step and releases its outbox claims.
-- `app` is bound to `127.0.0.1`. Your tunnel is the only way in.
+- `app` is bound to `127.0.0.1`. Your proxy or tunnel is the only way in.
 
 The same binary is the admin CLI. Run any command with `docker compose exec app palui <command>`: `owner invite`, `connectors list`, `backup`, `secrets-check`, `version`.
 
@@ -87,4 +87,4 @@ docker compose logs app
 
 Channel, turn, scheduler and dashboard problems all show up there. Logs are JSON lines tagged with run, chat and connector ids, with secrets redacted.
 
-Next: [Backups](/docs/self-hosting/backups), [Upgrades](/docs/self-hosting/upgrades), [Tunnel](/docs/self-hosting/tunnel).
+Next: [Backups](/docs/self-hosting/backups), [Upgrades](/docs/self-hosting/upgrades), [HTTPS and tunnel](/docs/self-hosting/tunnel).
