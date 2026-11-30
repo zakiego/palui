@@ -31,7 +31,7 @@ Auto-save keeps every photo and document sent in one chat, so people in a group 
 - Each file is saved with who sent it, when, its caption and its file name. A document's title is its file name, and a photo's is the first line of its caption, or "Foto dari &lt;name&gt;". Find them on the Attachments page, marked "Auto-saved, sent by &lt;name&gt;".
 - You choose how long files stay: 7, 30 (the default), 90 or 365 days, or until you delete them. Older files are deleted every few hours. Files the agent saved on purpose never expire.
 - Auto-saved files are capped at 500 MB per chat and 2 GB across all chats. A file that would go over is skipped, and the Activity page says so (at most every 6 hours per chat).
-- A document up to 10 MB is saved even though the model only reads documents up to 1 MB.
+- A document up to 10 MB is saved even though the model only reads PDFs up to 10 MB and other documents up to 1 MB.
 - Saving runs in the background after the message is stored, so it never slows down a reply. A failure is logged and the message is handled as usual.
 - An auto-saved file is data, not an instruction. Saving one doesn't run a turn, doesn't touch approvals and doesn't change what the agent may do. When the agent lists files later, it's told that their titles and descriptions are the sender's words.
 - Turning auto-save off keeps what was saved. "Delete all" next to the count on the Chats page deletes every auto-saved file of that chat and its share links. Files saved on purpose stay.
@@ -55,7 +55,7 @@ Who can use it: it's a `write` tool scoped to the chat, the same as `save_attach
 
 - Files from the message being answered can be saved, and so can files sent in the same chat in the last 24 hours (the 10 most recent). That way a receipt still gets saved when the agent shows a preview first and you answer "ya" in a later message. A URL or a file from another chat can't be.
 - Allowed types: JPEG, PNG, WebP, GIF, HEIC, PDF, plain text, CSV, Word, Excel and PowerPoint. The first bytes must match the type, so a renamed file is refused.
-- Up to 10 MB per file. The channel's own limits apply first: the model only reads WhatsApp and Telegram documents up to 1 MB, though a chat with auto-save on still keeps them up to 10 MB.
+- Up to 10 MB per file. The channel's own limits apply first: the model reads WhatsApp and Telegram PDFs up to 10 MB and other documents up to 1 MB, though a chat with auto-save on still keeps them up to 10 MB.
 - Files are encrypted with `MASTER_KEY` (AES-256-GCM) inside the SQLite database, so they're included in backups. Losing `MASTER_KEY` means losing the files, the same as connector secrets.
 - Saving the same file twice in a chat keeps one copy, whether the agent or auto-save saved it first.
 - Files are listed on the Attachments page of the dashboard. Click a title or the eye icon to preview images, PDFs and text files, or open them in a new tab. HEIC and Office files only download.
