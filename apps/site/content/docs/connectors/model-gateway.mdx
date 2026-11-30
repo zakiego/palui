@@ -1,14 +1,14 @@
 ---
 title: Model gateway
-description: Use any OpenAI- or Anthropic-compatible endpoint as a model provider, like LiteLLM, OpenRouter or your own proxy. Add as many as you need.
+description: Use any endpoint that speaks the Anthropic Messages API as a model provider, like a LiteLLM proxy or your own. Add as many as you need.
 ---
 
-Kind: `model`. A model gateway is any endpoint that speaks the OpenAI or Anthropic API: [LiteLLM](https://docs.litellm.ai/), [OpenRouter](https://openrouter.ai/), a provider's own API, or a proxy you run yourself. You can add several. Each one gets its own id, like `gateway-openrouter`, and each can sit in any role's failover chain.
+Kind: `model`. A model gateway is any endpoint that speaks the Anthropic Messages API (`/v1/messages`), for example a [LiteLLM](https://docs.litellm.ai/) proxy with its Anthropic endpoint, or a proxy you run yourself. An endpoint that only speaks the OpenAI format (`/v1/chat/completions`) doesn't work today. You can add several. Each one gets its own id, like `gateway-litellm`, and each can sit in any role's failover chain.
 
 ## Connect
 
 1. On the Connectors page, add a Model gateway and give it a name. The name becomes part of its id.
-2. Enter the base URL: the address before `/v1`, like `https://openrouter.ai/api` or `http://litellm:4000`.
+2. Enter the base URL: the address before `/v1`, like `https://llm.example.com` or `http://litellm:4000`.
 3. Paste the API key and press **Connect**.
 4. Once it says On, press **Test**. On only means it started, Test is what calls the endpoint: `GET /v1/models`, then a 1-token call for each role this gateway serves.
 

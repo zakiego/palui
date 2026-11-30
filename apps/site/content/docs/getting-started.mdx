@@ -58,7 +58,7 @@ Run the same command again if you lose your passkey. That link removes every old
 
 ### Connect a model
 
-Open Connectors, press Add connector and pick one under Models: [CLIProxyAPI](/docs/connectors/cliproxy) or a [Model gateway](/docs/connectors/model-gateway) for any OpenAI- or Anthropic-compatible endpoint. Paste the API key and press Connect. CLIProxyAPI's base URL sits under More settings and defaults to a service on the Docker host (`http://host.docker.internal:8317`). A model gateway asks for its base URL. Once the connector says On, press Test: On only means it started, Test is what calls the endpoint.
+Open Connectors, press Add connector and pick one under Models: [CLIProxyAPI](/docs/connectors/cliproxy) or a [Model gateway](/docs/connectors/model-gateway) for any endpoint that speaks the Anthropic Messages API (`/v1/messages`). Paste the API key and press Connect. CLIProxyAPI's base URL sits under More settings and defaults to a service on the Docker host (`http://host.docker.internal:8317`). A model gateway asks for its base URL. Once the connector says On, press Test: On only means it started, Test is what calls the endpoint.
 
 <Screenshot name="app-connector-model-desktop" alt="The CLIProxyAPI connector page: status On, with the Test and Save and reconnect buttons" />
 
