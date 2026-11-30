@@ -432,14 +432,16 @@ func worst(k *Kit) {
 	})
 	k.Message(web, "assistant", "Udah aku kirim gambarnya ya.", next(), MsgExtra{RunID: &mediaRun})
 	k.Message(web, "user", `{"event":"deployment.succeeded","repository":"northwind-industries-holdings/platform-infrastructure","sha":"9f8e7d6c5b4a4c3d8e2f1a0b9c8d7e6f9f8e7d6c","url":"`+worstLongURL+`","actor":"`+worstEmail+`"}`, next(), MsgExtra{SenderID: ptr("hook:github-actions-deploy")})
-	k.Message(web, "user", "🦊", next())
+	foxAt := next()
+	k.Message(web, "user", "🦊", foxAt)
 	var groceries []string
 	for i := 0; i < 40; i++ {
 		groceries = append(groceries, fmt.Sprintf("%d. beli %s", i+1, []string{"beras", "gula", "minyak goreng", "telur", "kopi"}[i%5]))
 	}
 	k.Message(web, "user", strings.Join(groceries, "\n"), next())
 	k.Message(web, "assistant", "Đặng Thị Ngọc Hân nhắn: ก็ที่นี่ผู้ใหญ่ชี้ กตัญญูรู้คุณ. Ừ, được rồi.", next())
-	k.Message(web, "user", "ini belum dibalas", next(), MsgExtra{Status: "pending"})
+	heldAt := next()
+	k.Message(web, "user", "ini belum dibalas", heldAt, MsgExtra{Status: "pending"})
 	k.Message(web, "user", "ini diabaikan", next(), MsgExtra{Status: "ignored", IgnoreReason: ptr("not on the allowlist")})
 
 	// Three approvals waiting at once, one of them already past its deadline.
@@ -706,6 +708,27 @@ func worst(k *Kit) {
 		Secrets: sec("value", "nw_0123456789abcdef0123456789abcdef"),
 	})
 	worstProactive(k, web)
+	worstNotices(k, web, foxAt, heldAt)
+}
+
+// worstNotices is the fixed texts Palui sends to the web chat outside a reply
+// (outbox source "system"): the model-off notice after the emoji, and a retry
+// hold with the longest error under the pending message. One more that never
+// went out stays hidden. Last, so no earlier id shifts.
+func worstNotices(k *Kit, web db.Chat, foxAt, heldAt int64) {
+	notice := func(id, text, status string, at int64) {
+		var sentAt any
+		if status == "sent" {
+			sentAt = at
+		}
+		k.insert("outbox", col{"id", id}, col{"chat_id", web.ID}, col{"channel", web.Channel}, col{"payload", str(obj("text", text))}, col{"status", status}, col{"attempts", 1}, col{"next_attempt_at", at},
+			col{"source", "system"}, col{"created_at", at}, col{"sent_at", sentAt})
+	}
+	notice("out_fx_off", "Model lagi off. Nyalakan: `/connectors on mcp-northwind-industries-holdings-internal-knowledge-base-prod`", "sent", foxAt+2_000)
+	// shortError keeps 160 UTF-16 units of the cause.
+	cause := strx.Slice16("Failed after 2 attempts. Last error: 503 Service Unavailable from "+worstLongURL, 160)
+	notice("out_fx_hold", "Model lagi gak bisa dihubungi ("+cause+"). Pesannya aku simpan, nanti aku coba lagi otomatis.", "sent", heldAt+2_000)
+	notice("out_fx_failed", "Waduh, gagal jawab: timeout. Coba lagi bentar ya.", "failed", heldAt+3_000)
 }
 
 // worstFlows is worst.ts's flows block: the step and trigger caps, every run
