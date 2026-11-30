@@ -613,6 +613,18 @@ func (b *bot) download(fileID string) []byte {
 	return data
 }
 
+// isPDFDoc: a Telegram document that is a PDF.
+func isPDFDoc(d *Document) bool {
+	mime, name := "", ""
+	if d.MimeType != nil {
+		mime = *d.MimeType
+	}
+	if d.FileName != nil {
+		name = *d.FileName
+	}
+	return connectors.IsPDF(mime, name)
+}
+
 // hasMedia: the message carries a photo, voice note or document.
 func hasMedia(msg *Message) bool {
 	return len(msg.Photo) > 0 || msg.Voice != nil || msg.Document != nil
@@ -685,9 +697,14 @@ func (b *bot) mediaOf(msg *Message, wanted, save bool) ([]connectors.InboundMedi
 		if !wanted && !save {
 			return []connectors.InboundMedia{stub}, ""
 		}
-		limit := float64(DocumentMaxBytes)
+		max := DocumentMaxBytes
+		if connectors.IsPDF(mime, name) {
+			max = connectors.PDFMaxBytes
+		}
+		over := fmt.Sprintf("over the %d MB limit and was not read", max/1024/1024)
+		limit := float64(max)
 		if save {
-			limit = attachments.MaxBytes
+			limit = math.Max(limit, attachments.MaxBytes)
 		}
 		size := 0.0
 		if doc.FileSize != nil {
@@ -698,7 +715,7 @@ func (b *bot) mediaOf(msg *Message, wanted, save bool) ([]connectors.InboundMedi
 				return []connectors.InboundMedia{stub}, ""
 			}
 			mb := strx.ToFixed(size/1024/1024, 1)
-			return nil, fmt.Sprintf("[document %s (%s MB) is over the 1 MB limit and was not read]", name, mb)
+			return nil, fmt.Sprintf("[document %s (%s MB) is %s]", name, mb, over)
 		}
 		data := b.download(doc.FileID)
 		if data == nil {
@@ -708,15 +725,15 @@ func (b *bot) mediaOf(msg *Message, wanted, save bool) ([]connectors.InboundMedi
 			if !wanted {
 				return []connectors.InboundMedia{stub}, ""
 			}
-			return nil, fmt.Sprintf("[document %s is over the 1 MB limit and was not read]", name)
+			return nil, fmt.Sprintf("[document %s is %s]", name, over)
 		}
 		stub.Data = base64.StdEncoding.EncodeToString(data)
 		stub.Caption = caption
 		stub.SaveOnly = !wanted
-		if wanted && len(data) > DocumentMaxBytes {
+		if wanted && len(data) > max {
 			// Kept for the auto-save only; the model can't take it.
 			stub.SaveOnly = true
-			return []connectors.InboundMedia{stub}, fmt.Sprintf("[document %s is over the 1 MB limit and was not read]", name)
+			return []connectors.InboundMedia{stub}, fmt.Sprintf("[document %s is %s]", name, over)
 		}
 		return []connectors.InboundMedia{stub}, ""
 	}
@@ -844,6 +861,30 @@ func (b *bot) onMessage(msg *Message) error {
 		}
 		if len(media) > 0 {
 			in.Media = media
+		}
+	} else if r := msg.ReplyToMessage; r != nil && r.Document != nil && isPDFDoc(r.Document) {
+		// A reply to a PDF ("baca dong"). In a group it was usually group
+		// talk, so it wasn't downloaded; the reply carries its file id.
+		wanted := false
+		if b.c.Services.WantsMedia != nil {
+			wanted = b.c.Services.WantsMedia(in)
+		} else {
+			wanted = b.c.Services.IsOwner("telegram", in.SenderExternalID, "")
+		}
+		if wanted {
+			quoted := *r
+			quoted.Caption = nil
+			media, note := b.mediaOf(&quoted, true, false)
+			switch {
+			case len(media) > 0:
+				in.Media = media
+				note = "[the quoted document is attached]"
+			case note != "":
+				note = "[the quoted document could not be read: " + strings.Trim(note, "[]") + "]"
+			default:
+				note = "[the quoted document could not be read]"
+			}
+			in.Text = strings.TrimPrefix(in.Text+"\n"+note, "\n")
 		}
 	}
 	return b.c.Services.Inbound(b.c.Ctx, in)

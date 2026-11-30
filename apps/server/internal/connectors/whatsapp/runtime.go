@@ -747,6 +747,16 @@ func quotedPicture(c *waE2E.Message) *MediaInfo {
 	return info
 }
 
+// quotedPDF: the PDF a reply quotes ("read this"), nil for anything else.
+// Other documents reach the model by name only, so they aren't fetched.
+func quotedPDF(c *waE2E.Message) *MediaInfo {
+	info := MediaOf(c)
+	if info == nil || info.Kind != "document" || !connectors.IsPDF(info.MimeType, info.Filename) {
+		return nil
+	}
+	return info
+}
+
 // fetchMedia downloads a wanted photo, sticker, voice note or document. It
 // returns the media for the model (nil when it couldn't be read), the label
 // (a sticker's may change once its bytes are seen) and a note for the text.
@@ -758,6 +768,9 @@ func (w *wa) fetchMedia(s Socket, m *Message, info *MediaInfo, label string, for
 	max := MediaMaxBytes
 	if info.Kind == "document" {
 		max = DocumentMaxBytes
+		if connectors.IsPDF(info.MimeType, info.Filename) {
+			max = connectors.PDFMaxBytes
+		}
 	}
 	limit := max
 	switch {
@@ -990,6 +1003,25 @@ func (w *wa) deliver(s Socket, m *Message) error {
 		} else {
 			note = fmt.Sprintf("[the quoted %s could not be read]", what)
 			w.log.Warn("whatsapp quoted media not read", map[string]any{"note": qnote})
+		}
+	} else if q := QuoteOf(content); q != nil && quotedPDF(q.Message) != nil && wants() {
+		// A reply to a PDF ("baca dong"). In a group it was usually group
+		// talk, so only its name was kept; the quote still carries the media
+		// keys, so fetch it now and let the inbox read it.
+		qi := quotedPDF(q.Message)
+		qm := &Message{Key: Key{RemoteJID: jid, ID: q.ID, Participant: q.Participant}, Message: q.Message, Timestamp: m.Timestamp}
+		media, _, qnote := w.fetchMedia(s, qm, qi, "", true, false)
+		switch {
+		case media != nil && !media.SaveOnly:
+			msg.Media = []connectors.InboundMedia{*media}
+			note = "[the quoted document is attached]"
+		case qnote != "":
+			note = "[the quoted document could not be read: " + strings.Trim(qnote, "[]") + "]"
+		default:
+			note = "[the quoted document could not be read]"
+		}
+		if media == nil {
+			w.log.Warn("whatsapp quoted document not read", map[string]any{"note": qnote})
 		}
 	}
 	var parts []string
