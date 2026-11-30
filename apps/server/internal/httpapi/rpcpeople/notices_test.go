@@ -97,3 +97,30 @@ func TestTranscriptNoticesStayInsideTheShownWindow(t *testing.T) {
 		}
 	}
 }
+
+func TestTranscriptShowsRemindersAndProactiveMessages(t *testing.T) {
+	d := testutil.DB(t)
+	web, err := chats.EnsureWebChat(d, 1)
+	testutil.Must(t, err)
+	addMessage(t, d, web, "msg_1", "user", "ingetin minum air 10 menit lagi", 10)
+	addMessage(t, d, web, "msg_2", "assistant", "Oke, jam 10.10 ya.", 11)
+	addNotice(t, d, web, "reminder:rem_1", "⏰ minum air", "sent", 20)
+	o, err := outbox.Enqueue(d, outbox.EnqueueInput{ChatID: web.ID, Channel: web.Channel, Payload: db.OutboxPayload{Text: "Bu Ani nunggu balasan *besok*", Format: "plain"}, Source: "proactive:agt_1"}, 30)
+	testutil.Must(t, err)
+	_, err = d.Exec("UPDATE outbox SET status = 'sent' WHERE id = ?", o.ID)
+	testutil.Must(t, err)
+	addNotice(t, d, web, "system", "Model lagi off", "sent", 40)
+	// Approval prompts have their own card; webhook forwards and messages to
+	// contacts aren't Palui talking in this chat.
+	addNotice(t, d, web, "approval:apr_1", "Boleh jalanin?", "sent", 50)
+	addNotice(t, d, web, "hook:hk_1", "deploy selesai", "sent", 51)
+	addNotice(t, d, web, "outbound:obm_1", "otw", "sent", 52)
+	// A reminder that hasn't gone out yet.
+	addNotice(t, d, web, "reminder:rem_2", "⏰ nanti", "pending", 53)
+	got, err := rpcpeople.TranscriptNoticeKinds(d, web.ID)
+	testutil.Must(t, err)
+	want := []string{"reminder - ⏰ minum air", "proactive plain Bu Ani nunggu balasan *besok*", "- - Model lagi off"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q", got)
+	}
+}
