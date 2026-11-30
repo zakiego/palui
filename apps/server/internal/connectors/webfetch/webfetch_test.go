@@ -9,6 +9,7 @@ import (
 	"github.com/zakiego/palui/apps/server/internal/connectors"
 	"github.com/zakiego/palui/apps/server/internal/connectors/conntest"
 	"github.com/zakiego/palui/apps/server/internal/connectors/webfetch"
+	"github.com/zakiego/palui/apps/server/internal/jsonx"
 	"github.com/zakiego/palui/apps/server/internal/safenet"
 	"github.com/zakiego/palui/apps/server/internal/strx"
 	"github.com/zakiego/palui/apps/server/internal/testutil"
@@ -237,4 +238,75 @@ func TestSearchWebDoesNotRetryAnAnswerOrACancelledTurn(t *testing.T) {
 	if calls != 1 {
 		t.Fatal("cancelled", calls)
 	}
+}
+
+func TestFind(t *testing.T) {
+	t.Run("splits terms on |, lowercased, without blanks or repeats", func(t *testing.T) {
+		got := webfetch.FindTerms(" Banjarbaru | | kalimantan  SELATAN|banjarbaru")
+		if strings.Join(got, ",") != "banjarbaru,kalimantan selatan" {
+			t.Fatalf("%q", got)
+		}
+		if n := len(webfetch.FindTerms("a|b|c|d|e|f|g|h|i|j")); n != webfetch.MaxFindTerms {
+			t.Fatal(n)
+		}
+	})
+	t.Run("keeps matching lines with one line around them, gaps as …", func(t *testing.T) {
+		text := "Formasi 2026\nAnalis Pertanian\nBPLIP Banjarbaru, 44 orang\nSyarat S1\nPenyuluh\nBalai Medan\nDokumentalis\nBalai Kalimantan Selatan, 12 orang\nSyarat D3"
+		got, n := webfetch.Find(text, webfetch.FindTerms("banjarbaru|KALIMANTAN SELATAN"))
+		want := "Analis Pertanian\nBPLIP Banjarbaru, 44 orang\nSyarat S1\n…\nDokumentalis\nBalai Kalimantan Selatan, 12 orang\nSyarat D3"
+		if got != want || n != 2 {
+			t.Fatalf("%d %q", n, got)
+		}
+		if got, n := webfetch.Find(text, []string{"papua"}); got != "" || n != 0 {
+			t.Fatalf("%d %q", n, got)
+		}
+	})
+}
+
+func TestFetchPageFind(t *testing.T) {
+	// The CPNS formation list (2026-11-30): 43 pages read whole cost one turn
+	// 1.49M input tokens. With find, each page comes back as a few lines.
+	rows := make([]string, 0, 400)
+	for i := 0; i < 400; i++ {
+		unit := "Balai Besar Medan"
+		if i == 350 {
+			unit = "BPLIP Banjarbaru"
+		}
+		rows = append(rows, "<p>"+unit+" formasi nomor "+strings.Repeat("x", 30)+"</p>")
+	}
+	page := "<!doctype html><html><head><title>Formasi 2026</title></head><body><main>" + strings.Join(rows, "\n") + `<img src="/foto.jpg" alt="foto"></main></body></html>`
+	t.Run("searches the whole page, past the 12k cap, and leaves out pictures", func(t *testing.T) {
+		r := webfetch.FetchPageFind(context.Background(), "https://example.com/formasi", "banjarbaru", fake(response(page, "text/html", 200, false), nil))
+		text, _ := r.Get("text")
+		if s, _ := text.(string); !strings.Contains(s, "BPLIP Banjarbaru") || strx.Len16(s) > 500 {
+			t.Fatalf("%q", s)
+		}
+		if m, _ := r.Get("matches"); m != 1 {
+			t.Fatalf("matches %v", m)
+		}
+		if v, _ := r.Get("images"); v != nil {
+			t.Fatal("images", v)
+		}
+		if v, _ := r.Get("note"); v != nil {
+			t.Fatal("note", v)
+		}
+		full := webfetch.FetchPage(context.Background(), "https://example.com/formasi", fake(response(page, "text/html", 200, false), nil))
+		if s, _ := full.Get("text"); strings.Contains(s.(string), "Banjarbaru") {
+			t.Fatal("expected the match to be past the 12k cap without find")
+		}
+	})
+	t.Run("says so when nothing matches", func(t *testing.T) {
+		r := webfetch.FetchPageFind(context.Background(), "https://example.com/formasi", "papua", fake(response(page, "text/html", 200, false), nil))
+		note, _ := r.Get("note")
+		if s, _ := note.(string); !strings.Contains(s, "No line on this page") {
+			t.Fatal(r)
+		}
+	})
+	t.Run("an empty find reads the page as before", func(t *testing.T) {
+		a := webfetch.FetchPageFind(context.Background(), "https://example.com/post", " | ", fake(response(article, "text/html", 200, false), nil))
+		b := webfetch.FetchPage(context.Background(), "https://example.com/post", fake(response(article, "text/html", 200, false), nil))
+		if jsonx.Stringify(a) != jsonx.Stringify(b) {
+			t.Fatalf("%s\n%s", jsonx.Stringify(a), jsonx.Stringify(b))
+		}
+	})
 }
