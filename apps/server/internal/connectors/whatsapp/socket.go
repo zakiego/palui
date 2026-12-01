@@ -124,8 +124,9 @@ type Socket interface {
 	End()
 }
 
-// GroupMember is one participant of a group as the socket reports it.
-type GroupMember struct{ ID, Alt string }
+// GroupMember is one participant of a group as the socket reports it. Name
+// is what this account's contact store calls them ("" when unknown).
+type GroupMember struct{ ID, Alt, Name string }
 
 // SocketFactory creates a socket on the session store at storePath.
 type SocketFactory func(ctx context.Context, storePath string) (Socket, error)

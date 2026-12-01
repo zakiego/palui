@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -526,15 +527,39 @@ func (s *meowSocket) GroupParticipants(ctx context.Context, jid string) ([]Group
 	for _, part := range info.Participants {
 		id := part.JID.ToNonAD()
 		m := GroupMember{ID: id.String()}
+		ids := []types.JID{id}
 		for _, other := range []types.JID{part.PhoneNumber, part.LID} {
 			if !other.IsEmpty() && other.ToNonAD() != id {
 				m.Alt = other.ToNonAD().String()
+				ids = append(ids, other.ToNonAD())
 				break
 			}
 		}
+		m.Name = s.contactName(ctx, ids...)
 		out = append(out, m)
 	}
 	return out, nil
+}
+
+// contactName is the first name the contact store has for any of ids: the
+// address book name of this account's phone, then the name they set
+// themselves. "" when none is known.
+func (s *meowSocket) contactName(ctx context.Context, ids ...types.JID) string {
+	if s.cli.Store == nil || s.cli.Store.Contacts == nil {
+		return ""
+	}
+	for _, id := range ids {
+		c, err := s.cli.Store.Contacts.GetContact(ctx, id)
+		if err != nil || !c.Found {
+			continue
+		}
+		for _, name := range []string{c.FullName, c.PushName, c.BusinessName, c.FirstName} {
+			if name = strings.TrimSpace(name); name != "" {
+				return name
+			}
+		}
+	}
+	return ""
 }
 
 func (s *meowSocket) PNForLID(ctx context.Context, lid string) (string, error) {

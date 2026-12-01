@@ -1118,7 +1118,7 @@ func (w *wa) GroupParticipants(ctx context.Context, jid string) ([]connectors.Pa
 			foundSelf = true
 			continue
 		}
-		list = append(list, connectors.Participant{ExternalID: id, AltID: alt})
+		list = append(list, connectors.Participant{ExternalID: id, AltID: alt, Name: m.Name})
 	}
 	if !foundSelf {
 		return nil, fmt.Errorf("this WhatsApp account is not in %s", jid)
