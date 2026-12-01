@@ -49,7 +49,7 @@ Pausing applies from the next turn. If CLIProxyAPI is your only model connector 
 ## Caching and logs
 
 <Callout type="info" title="Prompt caching">
-  If CLIProxyAPI round-robins requests across several accounts, prompt caching mostly misses, because consecutive turns land on different accounts. Sticky routing caches better, but it's a CLIProxyAPI setting, not a Palui one.
+  A prompt cache lives on one upstream account. Palui names each chat on its model calls with an `X-Session-Id` header, so with CLIProxyAPI's `routing.session-affinity: true` a chat stays on one account and its cache keeps working. With plain round-robin and no session affinity, consecutive turns land on different accounts and caching mostly misses.
 </Callout>
 
 <Callout type="warn" title="CLIProxyAPI logs">

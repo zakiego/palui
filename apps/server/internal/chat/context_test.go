@@ -156,6 +156,14 @@ func TestHistoryWindow(t *testing.T) {
 			}
 		}
 	})
+	t.Run("doesn't move the start before compaction does", func(t *testing.T) {
+		// Compaction runs after a turn once the session holds more than
+		// CompactAfter messages, so a turn sees at most that many plus what
+		// arrived since. Up to a step of those, the window takes them all.
+		for n := 0; n <= chat.CompactAfter+chat.HistoryStep; n++ {
+			eq(t, chat.HistoryWindow(n, 0, 0), n)
+		}
+	})
 	t.Run("starts at the same message while new ones arrive", func(t *testing.T) {
 		d := testutil.DB(t)
 		c := need(chats.Ensure(d, chats.EnsureInput{Channel: "telegram", ExternalID: "42", Kind: "dm"}, 1))

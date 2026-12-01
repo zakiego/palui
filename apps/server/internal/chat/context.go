@@ -26,7 +26,13 @@ import (
 )
 
 const (
-	HistoryLimit = 30
+	// Compaction (CompactAfter) already bounds a session's history and moves
+	// its start once per fold. The window sits above it so it doesn't move the
+	// start a second time between folds, which cost the whole cached history
+	// on the turn after (prompt cache audit, 2026-12-01). It still bounds the
+	// history when compaction can't run, and absorbs up to HistoryStep group
+	// messages that arrive between two turns.
+	HistoryLimit = CompactAfter + HistoryStep
 	// Past HistoryLimit the window drops this many of the oldest messages at
 	// once, so its first message (and the cached prefix after it) holds for
 	// several turns.
@@ -183,7 +189,9 @@ type SystemInput struct {
 	ReplyMode string
 	// Message turns only: what an inbound message can carry to the model.
 	Inbound *InboundInfo
-	// WhatsApp groups only: who the reply can @mention (MentionsFor).
+	// WhatsApp groups only: the reply can @mention (MentionsFor). Only
+	// whether it's set reaches the system prompt; the list goes in the
+	// per-turn block.
 	Mentions *MentionInfo
 }
 
@@ -369,6 +377,8 @@ func SystemBlocks(stable string, summary string) []models.Message {
 type TurnContextInput struct {
 	Now int64
 	TZ  string
+	// WhatsApp groups only: whom the reply can @mention (MentionList).
+	Mentions *MentionInfo
 	// What changed in the agent's setup since the session's last turn (SetupNote).
 	SetupChanges string
 	// Open flow check-ins in this chat.
@@ -378,9 +388,13 @@ type TurnContextInput struct {
 	RecallAbout string
 }
 
-// BuildTurnContext is buildTurnContext: the clock, open check-ins, recall.
+// BuildTurnContext is buildTurnContext: the clock, whom a group reply can
+// mention, setup changes, open check-ins, recall.
 func BuildTurnContext(i TurnContextInput) string {
 	parts := []string{TurnContextTag, fmt.Sprintf("Now: %s.", NowLine(i.Now, i.TZ))}
+	if line := MentionList(i.Mentions); line != "" {
+		parts = append(parts, line)
+	}
 	if i.SetupChanges != "" {
 		parts = append(parts, "", strx.Trim(i.SetupChanges))
 	}

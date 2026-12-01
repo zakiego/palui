@@ -93,6 +93,24 @@ type LoopOptions struct {
 	Emit func(p Part)
 	// RetryDelay is the first retry wait (2 s, doubling); tests shorten it.
 	RetryDelay time.Duration
+	// Headers go with every model call of the loop (SessionHeaders).
+	Headers map[string]string
+}
+
+// SessionHeader names the conversation a model call belongs to. A gateway
+// that spreads calls over several upstream accounts (CLIProxyAPI's session
+// affinity) keeps one conversation on one account with it, so its prompt
+// cache stays where it was written. Without it the gateway guesses the
+// conversation from the system prompt and the first message, and the guess
+// changes whenever compaction or the history window moves that message.
+const SessionHeader = "X-Session-Id"
+
+// SessionHeaders are the headers for a chat's model calls, nil without a chat.
+func SessionHeaders(chatID string) map[string]string {
+	if chatID == "" {
+		return nil
+	}
+	return map[string]string{SessionHeader: "palui-" + chatID}
 }
 
 // LoopResult is what the loop leaves behind.
@@ -461,7 +479,7 @@ func (l *loop) pump(opts models.CallOptions) (<-chan streamItem, func()) {
 func (l *loop) step(tools *jsonx.Map[connectors.Tool], choice *models.ToolChoice, messages []models.Message) (stepOut, error) {
 	var out stepOut
 	prompt := append(append([]models.Message{}, l.opts.System...), messages...)
-	callOpts := models.CallOptions{Prompt: prompt, Tools: toolDefs(tools), ToolChoice: choice}
+	callOpts := models.CallOptions{Prompt: prompt, Tools: toolDefs(tools), ToolChoice: choice, Headers: l.opts.Headers}
 	withhold := choice.Type == "none"
 	ch, stop := l.pump(callOpts)
 	defer stop()

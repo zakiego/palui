@@ -1291,7 +1291,7 @@ func ExecuteTurn(c *EngineCtx, input ExecInput) (TurnResult, error) {
 					rlog.Info("setup changed since the last turn", logx.Fields{"note": setupNote})
 				}
 			}
-			turnContext := BuildTurnContext(TurnContextInput{Now: startedAt, TZ: all.Timezone, SetupChanges: setupNote, Checkins: checkins, Recall: recall, RecallAbout: recallAbout})
+			turnContext := BuildTurnContext(TurnContextInput{Now: startedAt, TZ: all.Timezone, Mentions: mentions, SetupChanges: setupNote, Checkins: checkins, Recall: recall, RecallAbout: recallAbout})
 			// Past tool calls are replayed only next to a tool list.
 			var pastCalls []ToolCallRow
 			if collected.Tools.Len() > 0 {
@@ -1396,6 +1396,7 @@ func ExecuteTurn(c *EngineCtx, input ExecInput) (TurnResult, error) {
 		}
 		result := RunLoop(timeoutCtx, LoopOptions{
 			Model:       model,
+			Headers:     SessionHeaders(chat.ID),
 			System:      system,
 			Messages:    modelMessages,
 			Tools:       collected.Tools,

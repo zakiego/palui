@@ -160,6 +160,21 @@ func TestPromptCachingAcrossTurns(t *testing.T) {
 		}
 	})
 
+	t.Run("names the chat on every call, so a gateway keeps it on one account", func(t *testing.T) {
+		h := cachingChat(t, []models.Step{models.CallTool("clock__now", objOf(), ""), models.Say("jam dua lewat lima"), models.Say("sip")}, "anthropic.messages")
+		h.sendIdle("jam berapa sekarang?")
+		h.Clock.Add(60_000)
+		h.sendIdle("makasih")
+		var chatID string
+		if err := h.DB.QueryRow("SELECT id FROM chats WHERE channel = 'telegram'").Scan(&chatID); err != nil {
+			t.Fatal(err)
+		}
+		eq(t, len(h.m.Calls), 3)
+		for _, c := range h.m.Calls {
+			eq(t, c.Headers[chat.SessionHeader], "palui-"+chatID)
+		}
+	})
+
 	t.Run("sets none for the openai protocol, and the turn still answers", func(t *testing.T) {
 		h := cachingChat(t, []models.Step{models.CallTool("clock__now", objOf(), ""), models.Say("jam dua lewat lima")}, "cliproxy.chat")
 		res := h.sendIdle("jam berapa sekarang?")

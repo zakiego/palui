@@ -91,12 +91,13 @@ func TestMentionTargetsCap(t *testing.T) {
 func TestSystemPromptMentions(t *testing.T) {
 	base := chat.SystemInput{Persona: "p", Channel: "whatsapp", Chat: &chat.SystemChat{ID: "chat_1", ExternalID: waGroup, Kind: "group"}}
 
+	people := &chat.MentionInfo{People: []chat.MentionTarget{{Name: "Ani", Token: "100000000000001"}, {Name: "Budi", Token: "100000000000002"}}}
 	with := base
-	with.Mentions = &chat.MentionInfo{People: []chat.MentionTarget{{Name: "Ani", Token: "100000000000001"}, {Name: "Budi", Token: "100000000000002"}}}
+	with.Mentions = people
 	got := chat.BuildSystem(with)
 	for _, want := range []string{
 		"You can @mention people in this group",
-		"Ani: @100000000000001; Budi: @100000000000002.",
+		"mention list in the [Palui context] block",
 		"At most 10 people per message",
 		"never make up an id",
 	} {
@@ -104,14 +105,34 @@ func TestSystemPromptMentions(t *testing.T) {
 			t.Fatalf("system prompt lacks %q:\n%s", want, got)
 		}
 	}
+	turn := chat.BuildTurnContext(chat.TurnContextInput{Now: testutil.NOW, TZ: "Asia/Makassar", Mentions: people})
+	contains(t, turn, "Ani: @100000000000001; Budi: @100000000000002.")
 
-	empty := base
-	empty.Mentions = &chat.MentionInfo{}
-	if got := chat.BuildSystem(empty); !strings.Contains(got, "Right now nobody can be mentioned") {
-		t.Fatalf("empty list not explained:\n%s", got)
-	}
+	empty := chat.BuildTurnContext(chat.TurnContextInput{Now: testutil.NOW, TZ: "Asia/Makassar", Mentions: &chat.MentionInfo{}})
+	contains(t, empty, "Right now nobody can be mentioned")
 
 	if got := chat.BuildSystem(base); strings.Contains(got, "@mention people") {
 		t.Fatalf("mention text outside a WhatsApp group:\n%s", got)
 	}
+	notContains(t, chat.BuildTurnContext(chat.TurnContextInput{Now: testutil.NOW, TZ: "Asia/Makassar"}), "mention")
+}
+
+// The list follows the latest writers and a member lookup that can time out,
+// so it changes between turns. In the system prompt each change cost the
+// whole cached history after it; there, only whether the chat can mention
+// shows (prompt cache audit, 2026-12-01).
+func TestMentionListLeavesTheSystemPromptStable(t *testing.T) {
+	base := chat.SystemInput{Persona: "p", Channel: "whatsapp", Chat: &chat.SystemChat{ID: "chat_1", ExternalID: waGroup, Kind: "group"}}
+	var systems []string
+	for _, m := range []*chat.MentionInfo{
+		{People: []chat.MentionTarget{{Name: "Ani", Token: "100000000000001"}, {Name: "Budi", Token: "100000000000002"}}},
+		{People: []chat.MentionTarget{{Name: "Budi", Token: "100000000000002"}, {Name: "Ani", Token: "100000000000001"}}},
+		{},
+	} {
+		in := base
+		in.Mentions = m
+		systems = append(systems, chat.BuildSystem(in))
+	}
+	eq(t, systems[1], systems[0])
+	eq(t, systems[2], systems[0])
 }
