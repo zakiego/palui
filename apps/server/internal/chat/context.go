@@ -26,7 +26,13 @@ import (
 )
 
 const (
-	HistoryLimit = 30
+	// Compaction (CompactAfter) already bounds a session's history and moves
+	// its start once per fold. The window sits above it so it doesn't move the
+	// start a second time between folds, which cost the whole cached history
+	// on the turn after (prompt cache audit, 2026-12-01). It still bounds the
+	// history when compaction can't run, and absorbs up to HistoryStep group
+	// messages that arrive between two turns.
+	HistoryLimit = CompactAfter + HistoryStep
 	// Past HistoryLimit the window drops this many of the oldest messages at
 	// once, so its first message (and the cached prefix after it) holds for
 	// several turns.
