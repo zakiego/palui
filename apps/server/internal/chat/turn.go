@@ -1396,6 +1396,7 @@ func ExecuteTurn(c *EngineCtx, input ExecInput) (TurnResult, error) {
 		}
 		result := RunLoop(timeoutCtx, LoopOptions{
 			Model:       model,
+			Headers:     SessionHeaders(chat.ID),
 			System:      system,
 			Messages:    modelMessages,
 			Tools:       collected.Tools,

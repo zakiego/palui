@@ -17,6 +17,10 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 - Fixed: WhatsApp groups keep their cached history when someone new writes, instead of rewriting it.
 - Fixed: the prompt cache no longer misses a turn when a long chat crosses 30 messages.
 
+### Agents
+
+- Changed: model calls name their chat with `X-Session-Id`, so CLIProxyAPI keeps each chat on one account.
+
 ## 0.19.0 (2026-12-01)
 
 ### Breaking
