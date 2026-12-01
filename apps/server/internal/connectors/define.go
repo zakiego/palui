@@ -331,8 +331,9 @@ type CallbackAnswerer interface {
 }
 
 // Participant is one account in a group chat. AltID is its other form on
-// WhatsApp (LID or phone JID), "" when unknown.
-type Participant struct{ ExternalID, AltID string }
+// WhatsApp (LID or phone JID), "" when unknown. Name is what the channel
+// knows them as (a WhatsApp contact or push name), "" when unknown.
+type Participant struct{ ExternalID, AltID, Name string }
 
 // GroupLister is a channel that can say who is in a group chat right now,
 // without the channel's own account. Any error means the list is unknown,

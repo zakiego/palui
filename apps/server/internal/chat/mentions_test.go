@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/zakiego/palui/apps/server/internal/chat"
+	"github.com/zakiego/palui/apps/server/internal/chats"
 	"github.com/zakiego/palui/apps/server/internal/connectors"
 	"github.com/zakiego/palui/apps/server/internal/db"
 	"github.com/zakiego/palui/apps/server/internal/testutil"
@@ -52,6 +53,74 @@ func TestMentionsFor(t *testing.T) {
 		}))
 	})
 
+	// rpt_0mx4s7fok05on608kgv: in a new group the owner asked the agent to
+	// tag Eva, then tagged her himself, and the agent still said only the
+	// owner was on its list, since Eva hadn't written there yet.
+	t.Run("someone who hasn't written yet is listed by their DM title or contact name", func(t *testing.T) {
+		w := audienceSetup(t, true)
+		g := w.chat(t, "whatsapp", waGroup, "group")
+		w.wa.Participants = map[string][]connectors.Participant{waGroup: {
+			{ExternalID: lidAni, AltID: waAni},
+			{ExternalID: lidBudi, Name: "Budi Contact"},
+			{ExternalID: lidCita},
+		}}
+		need(chats.Ensure(w.h.DB, chats.EnsureInput{Channel: "whatsapp", ExternalID: waAni, Title: "Ani DM", Kind: "dm"}, 1))
+		// A DM with someone outside the group never shows.
+		need(chats.Ensure(w.h.DB, chats.EnsureInput{Channel: "whatsapp", ExternalID: "100000000000009@lid", Title: "Stranger", Kind: "dm"}, 1))
+		got, err := chat.MentionsFor(w.h.Engine.Ctx, g)
+		testutil.Must(t, err)
+		eq(t, fmt.Sprint(got.People), fmt.Sprint([]chat.MentionTarget{
+			{Name: "Ani DM", Token: "100000000000001"},
+			{Name: "Budi Contact", Token: "100000000000002"},
+		}))
+	})
+
+	t.Run("someone the owner mentioned is listed, even with no name", func(t *testing.T) {
+		w := audienceSetup(t, true)
+		g := w.chat(t, "whatsapp", waGroup, "group")
+		w.wa.Participants = map[string][]connectors.Participant{waGroup: {
+			{ExternalID: lidAni},
+			{ExternalID: lidCita},
+		}}
+		mention := func(id string, fromOwner int, text string) {
+			_, err := w.h.DB.Exec("INSERT INTO messages (id, chat_id, role, content, text, sender_id, sender_name, from_owner, status, created_at) VALUES (?, ?, 'user', '{}', ?, ?, 'X', ?, 'handled', 5)", id, g.ID, text, waOwnerLID, fromOwner)
+			testutil.Must(t, err)
+		}
+		mention("o1", 1, "@100000000000004 ini nomornya")
+		// Not in the group: never listed, even when the owner mentions them.
+		mention("o2", 1, "@100000000000009 juga")
+		got, err := chat.MentionsFor(w.h.Engine.Ctx, g)
+		testutil.Must(t, err)
+		eq(t, len(got.People), 1)
+		eq(t, got.People[0].Token, "100000000000004")
+		contains(t, got.People[0].Name, "the owner mentioned them")
+	})
+
+	t.Run("a member's mention of an unnamed id doesn't list them", func(t *testing.T) {
+		w := audienceSetup(t, true)
+		g := w.chat(t, "whatsapp", waGroup, "group")
+		w.wa.Participants = map[string][]connectors.Participant{waGroup: {{ExternalID: lidCita}}}
+		_, err := w.h.DB.Exec("INSERT INTO messages (id, chat_id, role, content, text, sender_id, sender_name, from_owner, status, created_at) VALUES ('m1', ?, 'user', '{}', '@100000000000004', ?, '', 0, 'handled', 5)", g.ID, lidAni)
+		testutil.Must(t, err)
+		got, err := chat.MentionsFor(w.h.Engine.Ctx, g)
+		testutil.Must(t, err)
+		eq(t, len(got.People), 0)
+	})
+
+	t.Run("someone who left is no longer listed", func(t *testing.T) {
+		w := audienceSetup(t, true)
+		g := w.chat(t, "whatsapp", waGroup, "group")
+		w.wa.Participants = map[string][]connectors.Participant{waGroup: {{ExternalID: lidAni, Name: "Ani"}, {ExternalID: lidBudi, Name: "Budi"}}}
+		addSender(t, w.h.DB, g.ID, "m1", lidBudi, "Budi", 1)
+		got, err := chat.MentionsFor(w.h.Engine.Ctx, g)
+		testutil.Must(t, err)
+		eq(t, len(got.People), 2)
+		w.wa.Participants = map[string][]connectors.Participant{waGroup: {{ExternalID: lidAni, Name: "Ani"}}}
+		got, err = chat.MentionsFor(w.h.Engine.Ctx, g)
+		testutil.Must(t, err)
+		eq(t, fmt.Sprint(got.People), fmt.Sprint([]chat.MentionTarget{{Name: "Ani", Token: "100000000000001"}}))
+	})
+
 	t.Run("a group whose list can't be read gets nobody", func(t *testing.T) {
 		w := audienceSetup(t, true)
 		g := w.chat(t, "whatsapp", waGroup, "group")
@@ -74,15 +143,20 @@ func TestMentionsFor(t *testing.T) {
 
 func TestMentionTargetsCap(t *testing.T) {
 	var people []connectors.Participant
-	names := map[string]string{}
-	var order []string
+	src := chat.MentionSources{Writers: map[string]string{}}
 	for i := 0; i < chat.MaxMentionPeople+5; i++ {
 		id := fmt.Sprintf("1000000000%05d@lid", i)
-		people = append(people, connectors.Participant{ExternalID: id})
-		names[id] = "Person"
-		order = append(order, id)
+		people = append(people, connectors.Participant{ExternalID: id, Name: "Contact"})
+		if i%2 == 0 {
+			src.Writers[id] = "Person"
+			src.WriterOrder = append(src.WriterOrder, id)
+		}
 	}
-	eq(t, len(chat.MentionTargets(people, names, order)), chat.MaxMentionPeople)
+	got := chat.MentionTargets(people, src)
+	eq(t, len(got), chat.MaxMentionPeople)
+	// Writers come first.
+	eq(t, got[0].Name, "Person")
+	eq(t, got[len(src.WriterOrder)].Name, "Contact")
 }
 
 // rpt_0mwrwosczfzc3p58slq: asked whether it could tag people in a WhatsApp
@@ -100,6 +174,8 @@ func TestSystemPromptMentions(t *testing.T) {
 		"mention list in the [Palui context] block",
 		"At most 10 people per message",
 		"never make up an id",
+		"haven't written here yet",
+		"ask who they mean instead of guessing",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("system prompt lacks %q:\n%s", want, got)

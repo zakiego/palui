@@ -1228,7 +1228,7 @@ func TestGroupParticipants(t *testing.T) {
 		s.GroupMembers[grp] = []whatsapp.GroupMember{
 			{ID: selfLID, Alt: selfPN},
 			{ID: aniPN, Alt: aniLID},
-			{ID: budiLID}, // LID only: the phone comes from the local store
+			{ID: budiLID, Name: "Budi"}, // LID only: the phone comes from the local store
 		}
 		s.GroupMembers[other] = []whatsapp.GroupMember{{ID: selfPN}, {ID: aniPN}}
 		s.SetLID(budiLID, budiPN)
@@ -1240,7 +1240,7 @@ func TestGroupParticipants(t *testing.T) {
 		members(e.sock())
 		got, err := lister(r).GroupParticipants(ctx, grp)
 		testutil.Must(t, err)
-		eq(t, got, []connectors.Participant{{ExternalID: aniPN, AltID: aniLID}, {ExternalID: budiLID, AltID: budiPN}})
+		eq(t, got, []connectors.Participant{{ExternalID: aniPN, AltID: aniLID}, {ExternalID: budiLID, AltID: budiPN, Name: "Budi"}})
 	})
 
 	t.Run("caches for 10 minutes", func(t *testing.T) {
