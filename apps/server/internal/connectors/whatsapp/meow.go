@@ -478,6 +478,12 @@ func (s *meowSocket) RequestPairingCode(ctx context.Context, phone string) (stri
 }
 
 func (s *meowSocket) SendPresenceUpdate(ctx context.Context, state, jid string) error {
+	switch state {
+	case "available":
+		return s.cli.SendPresence(ctx, types.PresenceAvailable)
+	case "unavailable":
+		return s.cli.SendPresence(ctx, types.PresenceUnavailable)
+	}
 	to, err := types.ParseJID(jid)
 	if err != nil {
 		return err

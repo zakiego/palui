@@ -851,6 +851,33 @@ func lastSent(t *testing.T, s *watest.FakeSocket) watest.Sent {
 	return l[len(l)-1]
 }
 
+func TestMarksTheLinkedDeviceActive(t *testing.T) {
+	e, _ := openRunning(t, opts{})
+	count := func(typ string) int {
+		n := 0
+		for _, p := range e.sock().PresenceList() {
+			if p.Type == typ && p.JID == "" {
+				n++
+			}
+		}
+		return n
+	}
+	// Online right after connecting, offline 5 s later.
+	conntest.Until(t, func() bool { return count("available") == 1 && e.clock.Pending() == 3 })
+	eq(t, count("unavailable"), 0)
+	e.clock.Advance(5_000, nil)
+	conntest.Until(t, func() bool { return count("unavailable") == 1 })
+	// Again every hour (stop right before the 5 s hold runs out).
+	e.clock.Advance(60*60_000-5_000, nil)
+	conntest.Until(t, func() bool { return count("available") == 2 && e.clock.Pending() == 3 })
+	e.clock.Advance(5_000, nil)
+	conntest.Until(t, func() bool { return count("unavailable") == 2 })
+	// A dropped connection stops the pulse.
+	old := e.sock()
+	old.Close(428)
+	conntest.Until(t, func() bool { return e.clock.Pending() == 2 }) // lock heartbeat and reconnect
+}
+
 func TestTypingAndSend(t *testing.T) {
 	lead := func(o *whatsapp.Options) { o.ReactionLeadMs = 30 }
 	bg := context.Background()
@@ -931,7 +958,7 @@ func TestTypingAndSend(t *testing.T) {
 		conntest.Until(t, func() bool { return composing() == 3 })
 		e.clock.Advance(10*60_000, nil)
 		conntest.Until(t, func() bool { return e.sock().HasPresence("paused", ownerJID) })
-		eq(t, e.clock.Pending(), 1) // only the lock heartbeat
+		eq(t, e.clock.Pending(), 2) // only the lock heartbeat and the active pulse
 	})
 	t.Run("sends WhatsApp formatting with an actions hint, quoting the original", func(t *testing.T) {
 		e, r := openRunning(t, opts{})

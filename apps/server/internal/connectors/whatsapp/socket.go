@@ -108,7 +108,8 @@ type Socket interface {
 	Linked() bool
 	SendMessage(ctx context.Context, jid string, content Content, quoted *Message) (*Message, error)
 	RequestPairingCode(ctx context.Context, phone string) (string, error)
-	// "composing" or "paused".
+	// "composing" or "paused" in the chat jid, or "available" or
+	// "unavailable" for the whole account (jid "").
 	SendPresenceUpdate(ctx context.Context, state, jid string) error
 	PresenceSubscribe(ctx context.Context, jid string) error
 	GroupSubject(ctx context.Context, jid string) (string, error)
