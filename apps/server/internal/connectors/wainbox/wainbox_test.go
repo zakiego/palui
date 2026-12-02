@@ -120,7 +120,11 @@ func TestTheInboxRecordsWaitsAndNeverAnswers(t *testing.T) {
 	if g := got["120363000000000001@g.us"]; g.Kind != "group" || g.Name != "Grup Kantor" {
 		t.Fatalf("%+v", g)
 	}
-	if len(s.SentList()) != 0 || len(s.PresenceList()) != 0 || e.ctx.InboundCount() != 0 {
+	typed := false
+	for _, p := range s.PresenceList() {
+		typed = typed || p.JID != "" // "available" for the whole account only marks the device active
+	}
+	if len(s.SentList()) != 0 || typed || e.ctx.InboundCount() != 0 {
 		t.Fatal("the inbox sent, typed or routed something")
 	}
 

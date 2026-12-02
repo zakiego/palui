@@ -41,19 +41,21 @@ import (
 )
 
 const (
-	TextLimit         = 4096
-	DocumentMaxBytes  = 1024 * 1024
-	MediaMaxBytes     = 16 * 1024 * 1024
-	ThinkingReaction  = "⏳"
-	ExpiresHint       = "expires in about 2 min"
-	recentMax         = 200
-	groupTitleTTL     = 3600_000
-	groupMembersTTL   = 10 * 60_000
-	defaultLeadMs     = 1500
-	defaultRefreshMs  = 8000
-	defaultTypingMax  = 10 * 60_000
-	defaultBackoffMs  = 1000
-	defaultBackoffMax = 60_000
+	TextLimit          = 4096
+	DocumentMaxBytes   = 1024 * 1024
+	MediaMaxBytes      = 16 * 1024 * 1024
+	ThinkingReaction   = "⏳"
+	ExpiresHint        = "expires in about 2 min"
+	recentMax          = 200
+	groupTitleTTL      = 3600_000
+	groupMembersTTL    = 10 * 60_000
+	defaultLeadMs      = 1500
+	defaultRefreshMs   = 8000
+	defaultTypingMax   = 10 * 60_000
+	defaultBackoffMs   = 1000
+	defaultBackoffMax  = 60_000
+	defaultActiveEvery = 60 * 60_000
+	defaultActiveHold  = 5_000
 )
 
 // Reasons shown on the connector.
@@ -80,8 +82,13 @@ type Options struct {
 	// vanishes before the reaction.
 	ReactionLeadMs int64
 	TypingMaxMs    int64
-	Timers         channelutil.Timers
-	Now            func() int64
+	// How often the linked device tells WhatsApp it's in use, and how long it
+	// stays online each time. The phone's Linked devices list shows the last
+	// time, and Palui is otherwise never online (see markActive).
+	ActiveEveryMs int64
+	ActiveHoldMs  int64
+	Timers        channelutil.Timers
+	Now           func() int64
 	// Manifest replaces the channel's manifest, for a connector type that
 	// reuses this runtime (the read-only WhatsApp inbox). nil keeps it.
 	Manifest *connectors.Manifest
@@ -112,6 +119,12 @@ func (o Options) withDefaults(log *logx.Logger) Options {
 	}
 	if o.TypingMaxMs == 0 {
 		o.TypingMaxMs = defaultTypingMax
+	}
+	if o.ActiveEveryMs == 0 {
+		o.ActiveEveryMs = defaultActiveEvery
+	}
+	if o.ActiveHoldMs == 0 {
+		o.ActiveHoldMs = defaultActiveHold
 	}
 	if o.Timers == nil {
 		o.Timers = channelutil.RealTimers{}
@@ -244,6 +257,8 @@ type wa struct {
 	halted          bool
 	attempt         int
 	reconnectTimer  any
+	activeTimer     any
+	activeHold      any
 	wantPairingCode bool
 	detach          func()
 	generation      int
@@ -393,6 +408,7 @@ func (w *wa) clearPairingLocked() {
 // endSocketLocked detaches and forgets the socket; the caller ends it after
 // unlocking.
 func (w *wa) endSocketLocked() Socket {
+	w.stopActiveLocked()
 	if w.detach != nil {
 		w.detach()
 		w.detach = nil
@@ -541,7 +557,17 @@ func (w *wa) onUpdate(s Socket, u Update) {
 			w.live.LinkedNumber = ptr(number)
 			patch = true
 		}
+		w.stopActiveLocked()
+		w.activeTimer = w.o.Timers.SetInterval(func() {
+			w.mu.Lock()
+			cur, open := w.sock, w.live.Connection == "open"
+			w.mu.Unlock()
+			if cur != nil && open {
+				w.markActive(cur)
+			}
+		}, w.o.ActiveEveryMs)
 		w.mu.Unlock()
+		go w.markActive(s)
 		if patch {
 			w.c.PatchConfig(obj("linkedNumber", number))
 		}
@@ -552,6 +578,46 @@ func (w *wa) onUpdate(s Socket, u Update) {
 		w.onClose(u)
 	default:
 		w.mu.Unlock()
+	}
+}
+
+// markActive puts the account online for a few seconds, then offline again,
+// the way WhatsApp Web does when it's opened and closed. Without it the
+// phone's Linked devices list keeps showing the day the device was linked.
+// It goes back offline because an online device stops the phone's
+// notifications (Baileys' markOnlineOnConnect: false).
+func (w *wa) markActive(s Socket) {
+	if err := s.SendPresenceUpdate(w.ctx(), "available", ""); err != nil {
+		w.log.Warn("could not mark the linked device active", map[string]any{"err": err.Error()})
+		return
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if s != w.sock {
+		return
+	}
+	if w.activeHold != nil {
+		w.o.Timers.ClearTimeout(w.activeHold)
+	}
+	w.activeHold = w.o.Timers.SetTimeout(func() {
+		w.mu.Lock()
+		w.activeHold = nil
+		cur := w.sock
+		w.mu.Unlock()
+		if cur == s {
+			_ = s.SendPresenceUpdate(w.ctx(), "unavailable", "")
+		}
+	}, w.o.ActiveHoldMs)
+}
+
+func (w *wa) stopActiveLocked() {
+	if w.activeTimer != nil {
+		w.o.Timers.ClearInterval(w.activeTimer)
+		w.activeTimer = nil
+	}
+	if w.activeHold != nil {
+		w.o.Timers.ClearTimeout(w.activeHold)
+		w.activeHold = nil
 	}
 }
 
