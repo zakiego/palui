@@ -184,6 +184,9 @@ func (e *Engine) runQueuedTurn(chatID string, ids []string) {
 		if len(pending) == 0 {
 			return
 		}
+		if _, err := CompactBeforeColdTurn(c, chat, c.Clock()); err != nil {
+			c.Log.Warn("compaction before the turn failed", logx.Fields{"chat_id": chatID, "error": err})
+		}
 	}
 	r, err := ExecuteTurn(c, ExecInput{TurnOptions: TurnOptions{ChatID: chatID, Trigger: "message"}, BatchIDs: pending})
 	if err != nil {

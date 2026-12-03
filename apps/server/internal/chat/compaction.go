@@ -86,6 +86,35 @@ func MaybeCompact(c *EngineCtx, sessionID string) (bool, error) {
 	return r.Status == "ok", err
 }
 
+// CacheTTLMs is how long a chat's prompt cache lives without a read: the "1h"
+// marks on the system prompt and the newest message (context.go).
+const CacheTTLMs = 3600_000
+
+// CacheCold reports whether a chat's prompt cache has expired: none of its
+// runs ended within CacheTTLMs.
+func CacheCold(q db.Q, chatID string, now int64) (bool, error) {
+	var n int
+	err := q.QueryRow("SELECT COUNT(*) FROM runs WHERE started_at > ? AND chat_id = ? AND started_at + COALESCE(ms, 0) > ?", now-2*CacheTTLMs, chatID, now-CacheTTLMs).Scan(&n)
+	return n == 0, err
+}
+
+// CompactBeforeColdTurn compacts a long session before a turn whose cache has
+// expired anyway. Compaction rewrites the summary near the start of the
+// prompt, so the turn after it misses the cache. In a group, chatter piles up
+// between turns, and a turn after a quiet hour was often the one that crossed
+// CompactAfter: a cold turn, then a second miss for the fold right after it
+// (prompt cache check, 2026-12-03). Folding first makes that one miss.
+func CompactBeforeColdTurn(c *EngineCtx, chat db.Chat, now int64) (bool, error) {
+	if chat.SessionID == nil {
+		return false, nil
+	}
+	cold, err := CacheCold(c.DB, chat.ID, now)
+	if err != nil || !cold {
+		return false, err
+	}
+	return MaybeCompact(c, *chat.SessionID)
+}
+
 // CompactSession is compactSession: fold the session's messages into its
 // summary when there are more than after, keeping the newest keep in context.
 func CompactSession(c *EngineCtx, sessionID string, after, keep int) (CompactResult, error) {
