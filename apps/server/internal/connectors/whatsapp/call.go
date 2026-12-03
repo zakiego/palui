@@ -19,6 +19,7 @@ import (
 
 	"github.com/zakiego/palui/apps/server/internal/connectors"
 	"github.com/zakiego/palui/apps/server/internal/connectors/kit"
+	"github.com/zakiego/palui/apps/server/internal/jsonx"
 	"github.com/zakiego/palui/apps/server/internal/owner"
 	"github.com/zakiego/palui/apps/server/internal/zod"
 )
@@ -129,6 +130,36 @@ func (w *wa) callOwner(ctx context.Context, text string) (any, error) {
 	}()
 	return kit.O("ok", true, "seconds", math.Round(float64(len(pcm))/16000*10)/10,
 		"message", "Oke, aku telepon kamu sekarang."), nil
+}
+
+// callOwnerAction is call_owner as a connector action, so the owner can ring
+// themselves without a model turn: the dashboard RPC connectorActionFn and the
+// MCP tool run_connector_action reach it with input {"text": "..."}.
+func (w *wa) callOwnerAction(ctx context.Context, input *jsonx.Object) (*jsonx.Object, error) {
+	if w.o.ReadOnly {
+		return kit.Fail("A read-only WhatsApp link can't place calls."), nil
+	}
+	text := ""
+	if input != nil {
+		if v, ok := input.Get("text"); ok {
+			text, _ = v.(string)
+		}
+	}
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return kit.Fail("Add the text to say: input {\"text\": \"...\"}."), nil
+	}
+	if n := len([]rune(text)); n > MaxCallText {
+		return kit.Fail(fmt.Sprintf("The text is %d characters; the limit is %d.", n, MaxCallText)), nil
+	}
+	res, err := w.callOwner(ctx, text)
+	if err != nil {
+		return nil, err
+	}
+	if o, ok := res.(*jsonx.Object); ok {
+		return o, nil
+	}
+	return kit.O("ok", true), nil
 }
 
 func (w *wa) beginCall() bool {
