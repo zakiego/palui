@@ -264,6 +264,8 @@ type wa struct {
 	generation      int
 	loggedOut       bool
 	live            Live
+	// A call_owner call is ringing or playing (one at a time).
+	calling bool
 
 	// Recent messages by id, for quoting replies (inbound and our own).
 	recent      map[string]*Message
@@ -369,6 +371,7 @@ func start(c connectors.Context, o Options) (*connectors.RunningConnector, error
 	}
 	if !o.ReadOnly {
 		rc.Channel = w
+		rc.Tools = w.tools
 	}
 	return rc, nil
 }
