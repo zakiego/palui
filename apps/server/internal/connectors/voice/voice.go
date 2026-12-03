@@ -259,9 +259,18 @@ func New(hc *http.Client) *connectors.Runtime {
 			}
 			cfg := ConfigFrom(c.Config)
 			var mu sync.Mutex
-			transcribed, failed := 0, 0
+			transcribed, failed, spoken := 0, 0, 0
 			return &connectors.RunningConnector{
 				Stop: func(context.Context) error { return nil },
+				Speak: func(ctx context.Context, text string) ([]float32, error) {
+					pcm, err := Speak(ctx, text, key, hc)
+					if err == nil {
+						mu.Lock()
+						spoken++
+						mu.Unlock()
+					}
+					return pcm, err
+				},
 				Transcribe: func(ctx context.Context, audio connectors.InboundMedia) (string, error) {
 					text, err := Transcribe(ctx, audio, key, cfg, hc)
 					mu.Lock()
@@ -280,7 +289,7 @@ func New(hc *http.Client) *connectors.Runtime {
 					if lang == "" {
 						lang = "auto"
 					}
-					return kit.O("engine", "elevenlabs", "model", cfg.Model, "language", lang, "transcribed", transcribed, "failed", failed, "fallback", nil)
+					return kit.O("engine", "elevenlabs", "model", cfg.Model, "language", lang, "transcribed", transcribed, "failed", failed, "spoken", spoken, "fallback", nil)
 				},
 			}, nil
 		},
