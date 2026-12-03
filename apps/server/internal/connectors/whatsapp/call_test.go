@@ -3,6 +3,7 @@ package whatsapp_test
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/zakiego/palui/apps/server/internal/connectors"
@@ -72,5 +73,27 @@ func TestReadOnlyHasNoTools(t *testing.T) {
 	r := e.mustStart(t)
 	if r.Tools != nil {
 		t.Fatal("a read-only link must not offer tools")
+	}
+}
+
+// call_owner is also a connector action (dashboard RPC and MCP
+// run_connector_action). It checks its input, then refuses the same way the
+// tool does when the socket can't place calls.
+func TestCallOwnerAction(t *testing.T) {
+	_, r := openRunning(t, opts{})
+	for _, tc := range []struct {
+		name  string
+		input *jsonx.Object
+	}{
+		{"no input", nil},
+		{"empty text", cfg("text", "  ")},
+		{"too long", cfg("text", strings.Repeat("a", whatsapp.MaxCallText+1))},
+		{"socket can't call", cfg("text", "Halo")},
+	} {
+		out, err := r.Action(context.Background(), "call_owner", tc.input)
+		testutil.Must(t, err)
+		if ok, _ := out.Get("ok"); ok != false {
+			t.Fatalf("%s: got %s", tc.name, jsonx.Stringify(out))
+		}
 	}
 }

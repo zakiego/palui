@@ -1447,6 +1447,8 @@ func (w *wa) action(ctx context.Context, name string, input *jsonx.Object) (*jso
 		return w.pair(input)
 	case "unlink":
 		return w.unlink(ctx)
+	case "call_owner":
+		return w.callOwnerAction(ctx, input)
 	}
 	return nil, fmt.Errorf("Unknown WhatsApp action: %s", name)
 }
