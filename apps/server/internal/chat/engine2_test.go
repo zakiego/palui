@@ -605,6 +605,44 @@ func TestMemory(t *testing.T) {
 		contains(t, saved.get()[2], "Owner: lanjut")
 		eq(t, need(budget.TokensToday(h.DB, h.Clock.Now())), int64(45))
 	})
+
+	t.Run("compacts before a turn whose cache has expired, so that turn already sees the summary", func(t *testing.T) {
+		h := basic(t, []models.Step{models.Say("halo"), models.Say("RINGKASAN: ngobrol soal kopi"), models.Say("oke")}, extra{})
+		h.sendIdle("mulai")
+		c := firstChat(t, h.DB)
+		run := allRuns(t, h.DB)[0]
+		for i := 0; i < 40; i++ {
+			text := fmt.Sprintf("m%d", i)
+			insert(t, h.DB, "messages", kv{"id", fmt.Sprintf("msg_x%03d", i), "chat_id", c.ID, "session_id", c.SessionID, "role", "user", "content", jsonx.Stringify(objOf("text", text)), "text", text, "status", "handled", "run_id", run.ID, "created_at", h.Clock.Now() + int64(i) + 1})
+		}
+		h.Clock.Add(chat.CacheTTLMs + 1_000)
+		h.sendIdle("lanjut")
+		eq(t, len(h.m.Prompts), 3)
+		contains(t, prompt(h.m, 1), "m19")
+		turn := prompt(h.m, 2)
+		contains(t, turn, "RINGKASAN: ngobrol soal kopi")
+		notContains(t, turn, "m19")
+		contains(t, turn, "m20")
+		contains(t, turn, "lanjut")
+		eq(t, *found(chats.GetSession(h.DB, *c.SessionID)).Summary, "RINGKASAN: ngobrol soal kopi")
+	})
+}
+
+func TestCacheCold(t *testing.T) {
+	q := testutil.DB(t)
+	now := int64(10 * chat.CacheTTLMs)
+	cold := func() bool { return need(chat.CacheCold(q, "chat_1", now)) }
+	eq(t, cold(), true)
+	insert(t, q, "runs", kv{"id", "run_other", "chat_id", "chat_2", "trigger", "message", "started_at", now - 1_000, "ms", 500})
+	eq(t, cold(), true)
+	// Started over an hour ago, but its last call ended inside the hour.
+	insert(t, q, "runs", kv{"id", "run_long", "chat_id", "chat_1", "trigger", "message", "started_at", now - chat.CacheTTLMs - 60_000, "ms", 120_000})
+	eq(t, cold(), false)
+	testutil.Must(t, func() error { _, err := q.Exec("UPDATE runs SET ms = 30000 WHERE id = 'run_long'"); return err }())
+	eq(t, cold(), true)
+	// Still running.
+	insert(t, q, "runs", kv{"id", "run_now", "chat_id", "chat_1", "trigger", "message", "started_at", now - 5_000})
+	eq(t, cold(), false)
 }
 
 func TestRedactsToolResultPreviews(t *testing.T) {
