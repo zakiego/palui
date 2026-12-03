@@ -39,7 +39,7 @@ var Manifest = connectors.Manifest{
 	Icon:    "mic",
 	Summary: "Voice notes, read as text.",
 	Setup: []connectors.SetupStep{
-		{Field: "elevenLabsKey", Label: "ElevenLabs API key", Secret: true, Help: "ElevenLabs > API keys, with Speech to Text access."},
+		{Field: "elevenLabsKey", Label: "ElevenLabs API key", Secret: true, Help: "ElevenLabs > API keys, with Speech to Text and Text to Speech access (calls use Text to Speech)."},
 		{Field: "language", Label: "Language", Optional: true, Placeholder: "id", Help: "id for Indonesian, auto to detect."},
 	},
 	PauseNote:    "While paused, voice notes are not transcribed.",

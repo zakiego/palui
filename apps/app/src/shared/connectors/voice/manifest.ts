@@ -14,7 +14,7 @@ export default defineManifest({
   }),
   secrets: { elevenLabsKey: z.string().min(10) },
   setup: [
-    { field: "elevenLabsKey", label: "ElevenLabs API key", secret: true, help: "ElevenLabs > API keys, with Speech to Text access." },
+    { field: "elevenLabsKey", label: "ElevenLabs API key", secret: true, help: "ElevenLabs > API keys, with Speech to Text and Text to Speech access (calls use Text to Speech)." },
     { field: "language", label: "Language", optional: true, placeholder: "id", help: "id for Indonesian, auto to detect." },
   ],
   pauseNote: "While paused, voice notes are not transcribed.",
