@@ -35,6 +35,8 @@ When a voice message arrives on a channel, the server sends the audio to the tra
 
 None. Voice-in works on incoming audio, not as a tool the model calls.
 
+The same ElevenLabs key also gives Palui a voice. The WhatsApp connector's `call_owner` tool uses it to speak its message (ElevenLabs Text to Speech, the premade voice Sarah with the multilingual model, which speaks Indonesian). Free ElevenLabs plans can't use library voices over the API, so a premade voice is the default.
+
 ## Pause and remove
 
 Pausing applies from the next turn. Removing deletes the stored API key.
