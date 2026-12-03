@@ -322,6 +322,12 @@ func (e *Engine) Inbound(msg connectors.InboundMessage) (*InboundResult, error) 
 		msg.Media = media
 	}
 	chat, row, err := WriteInbound(c.DB, msg, now, verdict.FromOwner)
+	if errors.Is(err, ErrDuplicateInbound) {
+		// The channel handed over a message it already gave us (WhatsApp
+		// re-sends keep the key id). The first copy is routed already.
+		c.Log.Info("duplicate inbound message dropped", logx.Fields{"chat_id": chat.ID, "message_id": row.ID, "channel_msg_id": msg.ChannelMsgID})
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}

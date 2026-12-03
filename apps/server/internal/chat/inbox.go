@@ -39,7 +39,45 @@ func ptrOrNil(s string) *string {
 	return &s
 }
 
-// WriteInbound is writeInbound. fromOwner comes from the sender check (PLAN
+// ErrDuplicateInbound: the channel already delivered this message (same chat,
+// same channel message id). WriteInbound returns it with the stored row; the
+// caller must not route that row again.
+var ErrDuplicateInbound = errors.New("inbound message already stored")
+
+// inboundCopy finds the stored row for a channel message delivered again. When
+// the first copy's media came without bytes and this one has them (the photo
+// downloaded this time), the row takes this copy's content, as long as the
+// row wasn't prepared for the model yet.
+func inboundCopy(q db.Q, chatID, channelMsgID string, raw db.RawJSON, media []connectors.InboundMedia) (db.Message, bool, error) {
+	row, ok, err := db.One(q.WQueryRow("SELECT "+db.MessageCols+" FROM messages WHERE chat_id = ? AND role = 'user' AND channel_msg_id = ?", chatID, channelMsgID), db.ScanMessage)
+	if err != nil || !ok {
+		return row, ok, err
+	}
+	hasBytes := false
+	for _, m := range media {
+		if m.Data != "" {
+			hasBytes = true
+		}
+	}
+	if !hasBytes {
+		return row, true, nil
+	}
+	stored := ParseContent(row.Content)
+	if stored.Prepared || len(stored.Media) == 0 {
+		return row, true, nil
+	}
+	for _, m := range stored.Media {
+		if m.Data != nil && *m.Data != "" {
+			return row, true, nil
+		}
+	}
+	row, err = db.ScanMessage(q.WQueryRow("UPDATE messages SET content = ? WHERE id = ? RETURNING "+db.MessageCols, raw, row.ID))
+	return row, err == nil, err
+}
+
+// WriteInbound is writeInbound. A message the channel delivers again (same
+// channel message id in the same chat) is stored once: the second call returns
+// the first row and ErrDuplicateInbound. fromOwner comes from the sender check (PLAN
 // 19.3); guests only get here in chats that exist, are allowed and have an agent.
 func WriteInbound(q db.Q, msg connectors.InboundMessage, now int64, fromOwner bool) (db.Chat, db.Message, error) {
 	// WhatsApp (PLAN 5.1, 19.2): a new group chat starts outside the
@@ -105,10 +143,30 @@ func WriteInbound(q db.Q, msg connectors.InboundMessage, now int64, fromOwner bo
 	if createdAt == 0 {
 		createdAt = now
 	}
-	row, err := db.ScanMessage(q.WQueryRow("INSERT INTO messages (id, chat_id, session_id, role, content, text, channel_msg_id, reply_to_channel_msg_id, sender_id, sender_name, from_owner, status, created_at) VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?, ?, 'pending', ?) RETURNING "+db.MessageCols,
-		secret.NewID("msg"), chat.ID, chat.SessionID, raw, msg.Text, ptrOrNil(msg.ChannelMsgID), ptrOrNil(msg.ReplyToChannelMsgID), msg.SenderExternalID, senderName, db.Bool(fromOwner), createdAt))
+	if msg.ChannelMsgID != "" {
+		if row, ok, err := inboundCopy(q, chat.ID, msg.ChannelMsgID, raw, msg.Media); err != nil || ok {
+			if err != nil {
+				return db.Chat{}, db.Message{}, err
+			}
+			return chat, row, ErrDuplicateInbound
+		}
+	}
+	// ON CONFLICT: a copy that raced past the check above (two arriving in the
+	// same tick) meets the unique index and comes back with no row.
+	row, ok, err := db.One(q.WQueryRow("INSERT INTO messages (id, chat_id, session_id, role, content, text, channel_msg_id, reply_to_channel_msg_id, sender_id, sender_name, from_owner, status, created_at) VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?, ?, 'pending', ?) ON CONFLICT DO NOTHING RETURNING "+db.MessageCols,
+		secret.NewID("msg"), chat.ID, chat.SessionID, raw, msg.Text, ptrOrNil(msg.ChannelMsgID), ptrOrNil(msg.ReplyToChannelMsgID), msg.SenderExternalID, senderName, db.Bool(fromOwner), createdAt), db.ScanMessage)
 	if err != nil {
 		return db.Chat{}, db.Message{}, err
+	}
+	if !ok {
+		row, ok, err := inboundCopy(q, chat.ID, msg.ChannelMsgID, raw, msg.Media)
+		if err != nil {
+			return db.Chat{}, db.Message{}, err
+		}
+		if !ok {
+			return db.Chat{}, db.Message{}, fmt.Errorf("inbound message %q: insert conflicted but no row matches", msg.ChannelMsgID)
+		}
+		return chat, row, ErrDuplicateInbound
 	}
 	if _, err := q.Exec("UPDATE chats SET last_message_at = ? WHERE id = ?", now, chat.ID); err != nil {
 		return db.Chat{}, db.Message{}, err
