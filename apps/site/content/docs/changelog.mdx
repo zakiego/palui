@@ -15,6 +15,7 @@ Palui Agent uses [semantic versioning](https://semver.org). Each release is a gi
 ### Chat
 
 - Fixed: a long chat that compacts after a quiet hour now misses the prompt cache once, not twice in a row. ([#95](https://github.com/zakiego/palui/pull/95))
+- Fixed: a WhatsApp message delivered more than once (same message id) is stored and answered once, so a group no longer gets the same reply three times. Adds a migration.
 
 ### Tools
 
