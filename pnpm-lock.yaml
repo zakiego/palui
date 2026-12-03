@@ -181,11 +181,11 @@ importers:
         specifier: 1.170.46
         version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.19
-        version: 0.1.0-beta.19
+        specifier: 0.1.0-beta.20
+        version: 0.1.0-beta.20
       '@ui-sdk/react':
         specifier: 0.1.0-beta.19
-        version: 0.1.0-beta.19(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.19)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 0.1.0-beta.19(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.20)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -1856,8 +1856,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@ui-sdk/core@0.1.0-beta.19':
-    resolution: {integrity: sha512-4OoLU8aRmNcY5m1ncJXxk7hfLI3qnhOUBD37ksaMKlEsjj7qMbqEe+NO4rijhJii3U/xrS4Iar4ZiA+GtvANZg==}
+  '@ui-sdk/core@0.1.0-beta.20':
+    resolution: {integrity: sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==}
 
   '@ui-sdk/react@0.1.0-beta.19':
     resolution: {integrity: sha512-+2qHX6IaP4Akkj4Scq4FFmvuq7WPN/hSTx8/qWh9lBwuG1ovlVIDiBA7bFLGcJHazklv0boKqWaT2hTWLfIJdA==}
@@ -5733,11 +5733,11 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@ui-sdk/core@0.1.0-beta.19': {}
+  '@ui-sdk/core@0.1.0-beta.20': {}
 
-  '@ui-sdk/react@0.1.0-beta.19(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.19)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@ui-sdk/react@0.1.0-beta.19(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.20)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.19
+      '@ui-sdk/core': 0.1.0-beta.20
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     optionalDependencies:
