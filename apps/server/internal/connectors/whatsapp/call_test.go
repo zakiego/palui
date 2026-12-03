@@ -1,0 +1,76 @@
+package whatsapp_test
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/zakiego/palui/apps/server/internal/connectors"
+	"github.com/zakiego/palui/apps/server/internal/connectors/whatsapp"
+	"github.com/zakiego/palui/apps/server/internal/jsonx"
+	"github.com/zakiego/palui/apps/server/internal/testutil"
+)
+
+func callOwner(t *testing.T, r *connectors.RunningConnector, text string) map[string]any {
+	t.Helper()
+	set, err := r.Tools(context.Background(), connectors.TurnInfo{})
+	testutil.Must(t, err)
+	tool, ok := set.Get("call_owner")
+	if !ok {
+		t.Fatal("no call_owner tool")
+	}
+	raw, _ := json.Marshal(map[string]any{"text": text})
+	out, err := tool.Tool.Execute(context.Background(), raw, connectors.ToolCallInfo{})
+	testutil.Must(t, err)
+	var m map[string]any
+	_ = json.Unmarshal([]byte(jsonx.Stringify(out)), &m)
+	return m
+}
+
+func TestCallOwnerTool(t *testing.T) {
+	_, r := openRunning(t, opts{})
+	set, err := r.Tools(context.Background(), connectors.TurnInfo{})
+	testutil.Must(t, err)
+	tool, ok := set.Get("call_owner")
+	if !ok {
+		t.Fatal("no call_owner tool")
+	}
+	if tool.Class != "write" || tool.GuestSafe {
+		t.Fatalf("class %q guestSafe %v", tool.Class, tool.GuestSafe)
+	}
+	if v := tool.Tool.Validate(json.RawMessage(`{"text":""}`)); v == nil {
+		t.Fatal("empty text should not validate")
+	}
+}
+
+// The fake socket can't place calls, so the tool refuses in plain words and
+// never asks for speech.
+func TestCallOwnerNeedsACallingSocket(t *testing.T) {
+	e, r := openRunning(t, opts{})
+	spoke := false
+	e.ctx.Services.Speak = func(context.Context, string) ([]float32, error) {
+		spoke = true
+		return []float32{0}, nil
+	}
+	m := callOwner(t, r, "Halo")
+	if m["ok"] != false || spoke {
+		t.Fatalf("got %v (spoke %v)", m, spoke)
+	}
+}
+
+func TestCallOwnerNotConnected(t *testing.T) {
+	e := setup(t, opts{registered: testutil.Ptr(true)})
+	r := e.mustStart(t) // socket created, never opened
+	m := callOwner(t, r, "Halo")
+	if m["ok"] != false {
+		t.Fatalf("got %v", m)
+	}
+}
+
+func TestReadOnlyHasNoTools(t *testing.T) {
+	e := setup(t, opts{mod: func(o *whatsapp.Options) { o.ReadOnly = true }})
+	r := e.mustStart(t)
+	if r.Tools != nil {
+		t.Fatal("a read-only link must not offer tools")
+	}
+}

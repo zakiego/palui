@@ -301,6 +301,14 @@ func (a *App) buildRuntime(d *db.DB, key string, startedAt int64) {
 	services.CallTool = func(ctx context.Context, connectorID, tool string, args *jsonx.Object) (any, error) {
 		return caller(ctx, connectorID, tool, args, nil)
 	}
+	services.Speak = func(ctx context.Context, text string) ([]float32, error) {
+		for _, e := range sup.Running() {
+			if e.Handle != nil && e.Handle.Speak != nil {
+				return e.Handle.Speak(ctx, text)
+			}
+		}
+		return nil, connectors.ErrNoSpeaker
+	}
 	services.FlowTools = built.FlowTools
 	worker := outbox.NewWorker(outbox.WorkerOptions{
 		DB:      d,

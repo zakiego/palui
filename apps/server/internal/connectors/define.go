@@ -8,6 +8,7 @@ package connectors
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 
 	"github.com/zakiego/palui/apps/server/internal/db"
@@ -384,6 +385,8 @@ type RunningConnector struct {
 	CallTool   func(ctx context.Context, name string, args *jsonx.Object) (ToolCallResult, error)
 	Memory     *MemoryHandle
 	Transcribe func(ctx context.Context, audio InboundMedia) (string, error)
+	// Speak turns text into speech: 16 kHz mono PCM samples in [-1, 1].
+	Speak func(ctx context.Context, text string) ([]float32, error)
 	// Free-form live state for the dashboard.
 	Live   func() *jsonx.Object
 	Action func(ctx context.Context, name string, input *jsonx.Object) (*jsonx.Object, error)
@@ -455,9 +458,15 @@ type Services struct {
 	Reconcile func()
 	// Call a read-only tool of another running connector, server-side. Optional.
 	CallTool func(ctx context.Context, connectorID, tool string, args *jsonx.Object) (any, error)
+	// Speech from the first running connector that can Speak (16 kHz mono
+	// PCM). Optional; nil or ErrNoSpeaker when none runs.
+	Speak func(ctx context.Context, text string) ([]float32, error)
 	// Optional.
 	FlowTools FlowToolCaller
 }
+
+// ErrNoSpeaker: no running connector can turn text into speech.
+var ErrNoSpeaker = errors.New("no running connector can speak")
 
 // Context is ConnectorContext.
 type Context struct {
