@@ -27,6 +27,40 @@ const (
 // Speak renders text with ElevenLabs Text to Speech as 16 kHz mono PCM. It
 // asks for raw pcm_16000 so no decoder (ffmpeg) is needed.
 func Speak(ctx context.Context, text, apiKey string, hc *http.Client) ([]float32, error) {
+	raw, err := synthesize(ctx, text, apiKey, "pcm_16000", hc)
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) < 2 {
+		return nil, &Error{502, "ElevenLabs returned no audio"}
+	}
+	pcm := make([]float32, len(raw)/2)
+	for i := range pcm {
+		pcm[i] = float32(int16(binary.LittleEndian.Uint16(raw[i*2:]))) / 32768
+	}
+	return pcm, nil
+}
+
+// VoiceNoteFormat is the Ogg/Opus output a WhatsApp voice note (PTT) and a
+// Telegram sendVoice take as is: 48 kHz, 64 kbps, plenty for speech.
+const VoiceNoteFormat = "opus_48000_64"
+
+// SpeakOpus renders text with the same voice, model and limits as Speak, as
+// an Ogg/Opus file ready to go out as a voice note.
+func SpeakOpus(ctx context.Context, text, apiKey string, hc *http.Client) ([]byte, error) {
+	raw, err := synthesize(ctx, text, apiKey, VoiceNoteFormat, hc)
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) < 4 || string(raw[:4]) != "OggS" {
+		return nil, &Error{502, "ElevenLabs returned audio that isn't Ogg/Opus"}
+	}
+	return raw, nil
+}
+
+// synthesize is one ElevenLabs Text to Speech request in the given
+// output_format. Errors carry the provider's own reason.
+func synthesize(ctx context.Context, text, apiKey, format string, hc *http.Client) ([]byte, error) {
 	if text == "" {
 		return nil, &Error{400, "Nothing to say"}
 	}
@@ -36,7 +70,7 @@ func Speak(ctx context.Context, text, apiKey string, hc *http.Client) ([]float32
 	body, _ := json.Marshal(map[string]any{"text": text, "model_id": SpeechModel})
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	u := ElevenLabsAPI + "/v1/text-to-speech/" + url.PathEscape(SpeechVoice) + "?output_format=pcm_16000"
+	u := ElevenLabsAPI + "/v1/text-to-speech/" + url.PathEscape(SpeechVoice) + "?output_format=" + url.QueryEscape(format)
 	req, err := http.NewRequestWithContext(ctx, "POST", u, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -55,16 +89,5 @@ func Speak(ctx context.Context, text, apiKey string, hc *http.Client) ([]float32
 		}
 		return nil, &Error{res.StatusCode, fmt.Sprintf("ElevenLabs answered %d: %s", res.StatusCode, msg)}
 	}
-	raw, err := io.ReadAll(io.LimitReader(res.Body, 32<<20))
-	if err != nil {
-		return nil, err
-	}
-	if len(raw) < 2 {
-		return nil, &Error{502, "ElevenLabs returned no audio"}
-	}
-	pcm := make([]float32, len(raw)/2)
-	for i := range pcm {
-		pcm[i] = float32(int16(binary.LittleEndian.Uint16(raw[i*2:]))) / 32768
-	}
-	return pcm, nil
+	return io.ReadAll(io.LimitReader(res.Body, 32<<20))
 }
