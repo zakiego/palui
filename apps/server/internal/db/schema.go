@@ -443,6 +443,24 @@ func ScanMediaBlob(s Scanner) (MediaBlob, error) {
 	return m, err
 }
 
+// VoiceNoteUse is a voice_note_usage row: one send_voice_note call.
+type VoiceNoteUse struct {
+	ID        string  `json:"id"`
+	ChatID    string  `json:"chatId"`
+	AgentID   *string `json:"agentId"`
+	Chars     int64   `json:"chars"`
+	ByOwner   bool    `json:"byOwner"`
+	CreatedAt int64   `json:"createdAt"`
+}
+
+const VoiceNoteUseCols = "id, chat_id, agent_id, chars, by_owner, created_at"
+
+func ScanVoiceNoteUse(s Scanner) (VoiceNoteUse, error) {
+	var u VoiceNoteUse
+	err := s.Scan(&u.ID, &u.ChatID, &u.AgentID, &u.Chars, &u.ByOwner, &u.CreatedAt)
+	return u, err
+}
+
 type Outbox struct {
 	ID            string        `json:"id"`
 	ChatID        string        `json:"chatId"`

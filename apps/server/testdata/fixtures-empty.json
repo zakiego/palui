@@ -216,6 +216,10 @@
    "columns": ["id","identifier","value","expires_at","created_at","updated_at"],
    "rows": []
   },
+  "voice_note_usage": {
+   "columns": ["id","chat_id","agent_id","chars","by_owner","created_at"],
+   "rows": []
+  },
   "wa_inbox_chats": {
    "columns": ["connector_id","chat_jid","kind","name","last_in_at","last_out_at","waiting_since","unanswered","preview","updated_at"],
    "rows": []

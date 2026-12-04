@@ -5,11 +5,11 @@ description: Transcribe the voice messages you send to Palui with ElevenLabs Scr
 
 Kind: `skill`. Voice-in turns the voice messages you send into text, so Palui can answer them like any other message. It uses ElevenLabs Scribe for speech to text.
 
-Voice-in is input only. Palui answers in text.
+Voice-in reads voice notes, and with `send_voice_note` the agent can also answer with one.
 
 ## Connect
 
-1. Get an API key from ElevenLabs with Speech to Text and Text to Speech access. Text to Speech is what lets the agent speak on a call; a key without it makes `call_owner` fail.
+1. Get an API key from ElevenLabs with Speech to Text and Text to Speech access. Text to Speech is what lets the agent speak on a call or in a voice note; a key without it makes `call_owner` and `send_voice_note` fail.
 2. On the Connectors page, add Voice notes (the dashboard's name for Voice-in) and paste the key.
 3. Press Test.
 4. Open each agent that should hear voice notes, go to Settings > Voice notes and turn on "Transcribe voice notes". It's off for every new agent.
@@ -33,9 +33,17 @@ When a voice message arrives on a channel, the server sends the audio to the tra
 
 ## Tools
 
-None. Voice-in works on incoming audio, not as a tool the model calls.
+| Tool | Class | What it does |
+|---|---|---|
+| `send_voice_note` | write | Speaks text and sends it into the current chat as a voice note (a WhatsApp voice message, a Telegram `sendVoice`). Works in DMs and groups. |
 
-The same ElevenLabs key also gives Palui a voice. The WhatsApp connector's `call_owner` tool uses it to speak its message (ElevenLabs Text to Speech, the premade voice Sarah with the multilingual model, which speaks Indonesian). Free ElevenLabs plans can't use library voices over the API, so a premade voice is the default.
+Turn it on or off per agent on the agent's Tools tab, like any other tool. An agent whose tools are limited to a list needs it set to Allow there.
+
+Before speaking, it drops markdown, links, bare URLs and emoji, so the voice doesn't read out symbols. One note is at most 1,000 characters after that cleanup, about a minute of speech. Longer text is refused with a note to summarize it first, never cut off.
+
+ElevenLabs bills per character, so in a chat with other people each chat gets 1,500 characters a day (in your time zone) for notes nobody but guests or members asked for. A turn with your own message in it, your own DM, and runs you set up (jobs, reminders, flows) are never capped. When the cap is reached, the agent says so instead of claiming it can't make voice notes. When ElevenLabs refuses (a bad key, a missing Text to Speech permission, no quota), the agent passes on ElevenLabs' own reason.
+
+The same ElevenLabs key also gives Palui a voice. The WhatsApp connector's `call_owner` tool and `send_voice_note` use it to speak (ElevenLabs Text to Speech, the premade voice Sarah with the multilingual model, which speaks Indonesian). Free ElevenLabs plans can't use library voices over the API, so a premade voice is the default.
 
 ## Pause and remove
 

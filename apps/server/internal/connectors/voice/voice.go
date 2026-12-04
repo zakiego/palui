@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zakiego/palui/apps/server/internal/config"
 	"github.com/zakiego/palui/apps/server/internal/connectors"
 	"github.com/zakiego/palui/apps/server/internal/connectors/kit"
 	"github.com/zakiego/palui/apps/server/internal/jsonx"
@@ -237,8 +238,29 @@ func CheckKey(ctx context.Context, apiKey string, hc *http.Client) connectors.Te
 	return connectors.TestResult{OK: false, Detail: fmt.Sprintf("ElevenLabs answered %d: %s", res.StatusCode, msg)}
 }
 
+// Options are the runtime's injectable parts; zero values are production.
+type Options struct {
+	HTTP *http.Client
+	// Unix ms, for the voice note tool.
+	Clock func() int64
+	// The master key outbound media is stored under.
+	Key func() string
+}
+
 // New is the runtime with an injectable HTTP client.
-func New(hc *http.Client) *connectors.Runtime {
+func New(hc *http.Client) *connectors.Runtime { return NewWith(Options{HTTP: hc}) }
+
+// NewWith is the runtime with every injectable part.
+func NewWith(o Options) *connectors.Runtime {
+	hc := o.HTTP
+	clock := o.Clock
+	if clock == nil {
+		clock = func() int64 { return time.Now().UnixMilli() }
+	}
+	masterKey := o.Key
+	if masterKey == nil {
+		masterKey = func() string { k, _ := config.MasterKey(config.Get()); return k }
+	}
 	return &connectors.Runtime{
 		Manifest: Manifest,
 		Test: func(c connectors.Context) (connectors.TestResult, error) {
@@ -270,6 +292,17 @@ func New(hc *http.Client) *connectors.Runtime {
 						mu.Unlock()
 					}
 					return pcm, err
+				},
+				Tools: func(ctx context.Context, turn connectors.TurnInfo) (*connectors.ToolSet, error) {
+					return Tools(turn, ToolOptions{DB: c.DB, Clock: clock, Key: masterKey, Speak: func(ctx context.Context, text string) ([]byte, error) {
+						audio, err := SpeakOpus(ctx, text, key, hc)
+						if err == nil {
+							mu.Lock()
+							spoken++
+							mu.Unlock()
+						}
+						return audio, err
+					}}), nil
 				},
 				Transcribe: func(ctx context.Context, audio connectors.InboundMedia) (string, error) {
 					text, err := Transcribe(ctx, audio, key, cfg, hc)
