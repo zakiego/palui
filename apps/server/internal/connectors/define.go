@@ -143,6 +143,17 @@ type TurnInfo struct {
 	RuleSetter *RuleSetter
 }
 
+// OwnerAsked says whether the owner stands behind this turn: their own chat
+// (Mode "" or owner), a batch with their message in it, or a run they set up
+// (schedule, reminder, flow). A turn started only by other people's messages
+// is not.
+func (t TurnInfo) OwnerAsked() bool {
+	if t.Mode == "" || t.Mode == "owner" || t.OwnerText != nil {
+		return true
+	}
+	return t.Origin != "" && t.Origin != "message"
+}
+
 // RuleSetter is who a turn's chat rule changes are recorded under.
 type RuleSetter struct {
 	MemberID *string

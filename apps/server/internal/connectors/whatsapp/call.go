@@ -47,11 +47,12 @@ var callInput = zod.Object(
 
 const callDescription = "Call the owner on WhatsApp and say a short message out loud (text to speech). Use it only when the owner asks you to call them, or when something they asked to be called about happens. It rings only the owner's own number. When they answer they hear a soft tone for about 3 seconds, then the message, then a closing chime, and the call hangs up by itself. It returns right away while the phone rings; don't send the same message as text too. Don't call for routine replies."
 
-// tools is the WhatsApp connector's tool set: call_owner, while the socket is
-// open and can place calls.
+// tools is the WhatsApp connector's tool set: call_owner, in turns the owner
+// stands behind. A turn only guests or members started never gets it, so
+// nobody else can make the agent ring the owner's phone.
 func (w *wa) tools(ctx context.Context, turn connectors.TurnInfo) (*connectors.ToolSet, error) {
 	set := connectors.NewToolSet()
-	if w.o.ReadOnly {
+	if w.o.ReadOnly || !turn.OwnerAsked() {
 		return set, nil
 	}
 	set.Set("call_owner", connectors.PaluiTool{
