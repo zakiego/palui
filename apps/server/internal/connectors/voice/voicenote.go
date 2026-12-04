@@ -83,16 +83,6 @@ func voiceNotePreview(raw json.RawMessage) string {
 	return "Kirim voice note: " + SpeechText(in.Text)
 }
 
-// OwnerAsked says whether the owner stands behind this turn: their own chat,
-// a batch with their message in it, or a run they set up (schedule, reminder,
-// flow). Only turns from other people's messages are capped.
-func OwnerAsked(turn connectors.TurnInfo) bool {
-	if turn.Mode == "" || turn.Mode == "owner" || turn.OwnerText != nil {
-		return true
-	}
-	return turn.Origin != "" && turn.Origin != "message"
-}
-
 var errCapped = errors.New("voice note cap reached")
 
 func sendVoiceNote(ctx context.Context, turn connectors.TurnInfo, raw string, o ToolOptions) (any, error) {
@@ -111,7 +101,7 @@ func sendVoiceNote(ctx context.Context, turn connectors.TurnInfo, raw string, o 
 	if !ok {
 		return kit.Fail("This chat no longer exists."), nil
 	}
-	byOwner := OwnerAsked(turn)
+	byOwner := turn.OwnerAsked()
 	now := o.Clock()
 	dayStart := zone.StartOfDay(now, location(turn.TZ))
 

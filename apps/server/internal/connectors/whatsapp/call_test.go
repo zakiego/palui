@@ -44,6 +44,30 @@ func TestCallOwnerTool(t *testing.T) {
 	}
 }
 
+// Only turns the owner stands behind get call_owner: a group turn that guests
+// or members started can't make the agent ring the owner.
+func TestCallOwnerOnlyInTurnsTheOwnerAsked(t *testing.T) {
+	_, r := openRunning(t, opts{})
+	owner := "telpon aku"
+	for _, tc := range []struct {
+		name string
+		turn connectors.TurnInfo
+		want bool
+	}{
+		{"owner chat", connectors.TurnInfo{Mode: "owner", Origin: "message"}, true},
+		{"owner in a group", connectors.TurnInfo{Mode: "outside", Origin: "message", OwnerText: &owner}, true},
+		{"job in a group", connectors.TurnInfo{Mode: "members", Origin: "schedule"}, true},
+		{"guest in a group", connectors.TurnInfo{Mode: "outside", Origin: "message"}, false},
+		{"member in a group", connectors.TurnInfo{Mode: "members", Origin: "message"}, false},
+	} {
+		set, err := r.Tools(context.Background(), tc.turn)
+		testutil.Must(t, err)
+		if _, ok := set.Get("call_owner"); ok != tc.want {
+			t.Fatalf("%s: call_owner offered %v, want %v", tc.name, ok, tc.want)
+		}
+	}
+}
+
 // The fake socket can't place calls, so the tool refuses in plain words and
 // never asks for speech.
 func TestCallOwnerNeedsACallingSocket(t *testing.T) {
