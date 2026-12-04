@@ -319,6 +319,7 @@ func BuildSystem(i SystemInput) string {
 		parts = append(parts, "Not every tool is loaded. When you need one that isn't in your tool list, call palui__search_tools first (keywords or exact names from the list above), then call what it loads."+last)
 	}
 	parts = append(parts, "If a tool call is not approved, do not retry it; tell the owner it was not run.")
+	parts = append(parts, CommandsLine())
 	if i.Shared != nil && i.Shared.Members {
 		what := "chat with a member"
 		if i.Shared.Kind == "group" {
