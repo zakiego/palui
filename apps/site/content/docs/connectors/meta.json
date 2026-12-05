@@ -6,6 +6,7 @@
     "telegram",
     "agent-bot",
     "whatsapp",
+    "whatsapp-calls",
     "web-chat",
     "---Models and memory---",
     "cliproxy",

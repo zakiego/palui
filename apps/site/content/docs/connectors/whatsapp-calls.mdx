@@ -1,0 +1,72 @@
+---
+title: WhatsApp calls
+description: Let Palui call your own WhatsApp number and say a short message out loud, from a chat or from an MCP client.
+---
+
+The WhatsApp connector can call your own number and speak a short message, then hang up. Ask "telpon aku kalau build-nya selesai" and the agent rings you when it happens. It never calls anyone else.
+
+<Callout type="warn" title="Unofficial calling">
+  WhatsApp has no calling API. Palui places calls with [go-whatsapp-call](https://github.com/zakiego/go-whatsapp-call), which works the way WhatsApp's own clients do, so a WhatsApp update can break it, and an account that calls a lot could be flagged.
+</Callout>
+
+## Before you start
+
+- A paired [WhatsApp](/docs/connectors/whatsapp) connector with your owner number set. That's the number Palui calls.
+- The [Voice-in](/docs/connectors/voice-in) connector on, with an ElevenLabs key that has Text to Speech access. The message is turned into speech there.
+
+## What you hear
+
+1. Your phone rings from the bot's number.
+2. When you pick up, a soft tone plays for about 3 seconds, so the phone is at your ear before the message starts.
+3. The message plays in the ElevenLabs premade voice Sarah, which speaks Indonesian.
+4. A closing chime plays and the call ends by itself.
+
+If you don't answer, nothing else happens. Palui doesn't call again or send the message as text.
+
+## From a chat
+
+The agent gets the `call_owner` tool (class `write`). It takes one input, `text`: what to say, at most 600 characters.
+
+Use it when you want a call, not a text:
+
+- "telpon aku kalau deploy-nya selesai"
+- "kalau ada email dari bank, telpon aku"
+- a [reminder](/docs/connectors/reminders) or [job](/docs/connectors/jobs) that says to call you
+
+The tool returns while the phone rings, so the turn doesn't wait for you to answer.
+
+In a shared chat the tool is only offered when your own message is in the turn, or for a job or reminder you set up. A turn only guests or members started never sees it, so they can't make it ring you. A read-only WhatsApp link never offers it.
+
+## From an MCP client
+
+You can ring yourself without a chat turn. The WhatsApp connector has an action named `call_owner` with the input `{"text": "..."}`.
+
+From an MCP client connected to [Palui's MCP server](/docs/mcp-access):
+
+1. Call `list_connectors` and copy the WhatsApp connector's `id`.
+2. Call `run_connector_action` with that `id`, `name` set to `call_owner` and `input` set to `{"text": "Build-nya udah selesai"}`.
+
+A coding agent can use this to call you when a long task finishes. The action checks the same limits as the tool: the text can't be empty or longer than 600 characters.
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Who it calls | Only your owner number |
+| Message length | 600 characters |
+| Calls at once | One. A second call while one is ringing or playing is refused. |
+| Longest call | 3 minutes, then Palui hangs up |
+
+## When it fails
+
+The tool answers with a short reason the agent passes on to you:
+
+| Reason | Fix |
+|---|---|
+| WhatsApp isn't connected | Check the connector on the Connectors page and pair again if it's `unlinked`. |
+| No owner number set | Set your number in the WhatsApp connector's settings. |
+| It needs a voice | Turn on the Voice-in connector. |
+| The speech couldn't be made | ElevenLabs refused. Check the key has Text to Speech and quota left. |
+| Already calling | Wait for the current call to end. |
+
+Every call is logged on the Activity page: `wa_call` says whether you answered, how long the message played and who hung up, and `wa_call_failed` carries the error when the call couldn't be placed.
