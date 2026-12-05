@@ -274,6 +274,16 @@ func (e *Engine) Idle() {
 	}
 }
 
+// WaitRouted waits until every message handed to Inbound so far has been
+// routed, so it is in the chat queue or handled (tests). Turns may still run.
+func (e *Engine) WaitRouted() {
+	e.mu.Lock()
+	for len(e.routing) > 0 {
+		e.cond.Wait()
+	}
+	e.mu.Unlock()
+}
+
 // --- inbox ----------------------------------------------------------------------------------
 
 // InboundResult is inbound's result.

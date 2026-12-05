@@ -169,6 +169,16 @@ func (g *Gate) Release() { g.once.Do(func() { close(g.ch) }) }
 // Reached is closed once a step first waits on the gate.
 func (g *Gate) Reached() <-chan struct{} { return g.reached }
 
+// WaitReached fails t unless a step waits on the gate within 5 seconds.
+func (g *Gate) WaitReached(t testing.TB) {
+	t.Helper()
+	select {
+	case <-g.reached:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the turn never reached the gated model call")
+	}
+}
+
 // Wait blocks until Release; ok false when ctx ended first.
 func (g *Gate) Wait(ctx context.Context) bool {
 	g.reachedOnce.Do(func() { close(g.reached) })

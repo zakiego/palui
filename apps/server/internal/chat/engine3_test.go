@@ -210,7 +210,7 @@ func TestHookDelivery(t *testing.T) {
 		h := basic(t, []models.Step{models.Say("hi"), never.After(models.Say("never"))}, extra{})
 		h.sendIdle("init")
 		h.send("tulis esai panjang")
-		chattest.Wait(20 * time.Millisecond)
+		never.WaitReached(t)
 		insertHook(t, h, "msg_hook_d", "summarize", "deploy ok")
 		need(h.Engine.ReplayPending())
 		h.Engine.Stop(50)
