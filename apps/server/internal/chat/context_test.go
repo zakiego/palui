@@ -158,8 +158,9 @@ func TestHistoryWindow(t *testing.T) {
 	})
 	t.Run("doesn't move the start before compaction does", func(t *testing.T) {
 		// Compaction runs after a turn once the session holds more than
-		// CompactAfter messages, so a turn sees at most that many plus what
-		// arrived since. Up to a step of those, the window takes them all.
+		// CompactAfter messages (fewer before a cold turn), so a turn sees at
+		// most that many plus what arrived since. Up to a step of those, the
+		// window takes them all.
 		for n := 0; n <= chat.CompactAfter+chat.HistoryStep; n++ {
 			eq(t, chat.HistoryWindow(n, 0, 0), n)
 		}

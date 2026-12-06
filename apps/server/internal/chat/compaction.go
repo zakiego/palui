@@ -1,8 +1,9 @@
 package chat
 
-// Compaction (compaction.ts, PLAN 8.9): past about 40 messages, the fast
-// model folds the older ones into sessions.summary and they leave the context
-// (they stay in the DB). Auto-save to the memory connector runs here too.
+// Compaction (compaction.ts, PLAN 8.9): past 30 to 60 messages, depending on
+// the prompt cache, the fast model folds the older ones into sessions.summary
+// and they leave the context (they stay in the DB). Auto-save to the memory
+// connector runs here too.
 
 import (
 	"context"
@@ -20,8 +21,20 @@ import (
 	"github.com/zakiego/palui/apps/server/internal/strx"
 )
 
+// A fold rewrites the summary near the start of the prompt, so the turn after
+// it misses the prompt cache and writes the whole prompt again. Carrying more
+// messages costs little next to that: a cached read is 0.05x the input price, a
+// cache write 2x. So a session folds late while its cache is warm, and early
+// before a turn whose cache has expired anyway (CompactBeforeColdTurn), which
+// keeps the prompt such a turn writes small. On prod a busy group folded about
+// every 20 messages at a flat 40, and a cold turn that crossed 40 itself paid
+// a second miss for the fold after it (prompt cache check, 2026-12-06).
 const (
-	CompactAfter        = 40
+	// CompactAfter: after a turn, fold once the session holds more than this.
+	CompactAfter = 60
+	// CompactAfterCold: before a turn whose cache has expired, fold once the
+	// session holds more than this.
+	CompactAfterCold    = 30
 	KeepAfterCompaction = 20
 	// /compact: fold everything but the last few messages, however short the session.
 	KeepAfterManual = 6
@@ -98,12 +111,13 @@ func CacheCold(q db.Q, chatID string, now int64) (bool, error) {
 	return n == 0, err
 }
 
-// CompactBeforeColdTurn compacts a long session before a turn whose cache has
-// expired anyway. Compaction rewrites the summary near the start of the
-// prompt, so the turn after it misses the cache. In a group, chatter piles up
-// between turns, and a turn after a quiet hour was often the one that crossed
-// CompactAfter: a cold turn, then a second miss for the fold right after it
-// (prompt cache check, 2026-12-03). Folding first makes that one miss.
+// CompactBeforeColdTurn compacts a session past CompactAfterCold before a turn
+// whose cache has expired anyway. Compaction rewrites the summary near the
+// start of the prompt, so the turn after it misses the cache. In a group,
+// chatter piles up between turns, and a turn after a quiet hour was often the
+// one that crossed the limit: a cold turn, then a second miss for the fold
+// right after it (prompt cache check, 2026-12-03). Folding first makes that
+// one miss, and folding early leaves the warm turns after it room to grow.
 func CompactBeforeColdTurn(c *EngineCtx, chat db.Chat, now int64) (bool, error) {
 	if chat.SessionID == nil {
 		return false, nil
@@ -112,7 +126,8 @@ func CompactBeforeColdTurn(c *EngineCtx, chat db.Chat, now int64) (bool, error) 
 	if err != nil || !cold {
 		return false, err
 	}
-	return MaybeCompact(c, *chat.SessionID)
+	r, err := CompactSession(c, *chat.SessionID, CompactAfterCold, KeepAfterCompaction)
+	return r.Status == "ok", err
 }
 
 // CompactSession is compactSession: fold the session's messages into its

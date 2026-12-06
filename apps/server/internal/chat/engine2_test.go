@@ -570,14 +570,14 @@ func TestMemory(t *testing.T) {
 		notContains(t, prompt(h.m, 2), "kopi tubruk")
 	})
 
-	t.Run("compacts past 40 messages with the fast model and auto-saves the folded part", func(t *testing.T) {
+	t.Run("compacts past CompactAfter messages after a warm turn with the fast model and auto-saves the folded part", func(t *testing.T) {
 		saved := &executedLog{}
 		mem := memHandle(func(in connectors.SaveInput) { saved.add(in.Content) }, nil, false, true)
 		h := basic(t, []models.Step{models.Say("halo"), models.Say("RINGKASAN: ngobrol soal kopi")}, extra{registry: map[string]*connectors.Runtime{"recall": conntest.MemoryRuntime(mem)}, rows: []chattest.Row{{"recall", "memory"}}})
 		h.sendIdle("mulai")
 		c := firstChat(t, h.DB)
 		run := allRuns(t, h.DB)[0]
-		for i := 0; i < 40; i++ {
+		for i := 0; i < chat.CompactAfter; i++ {
 			role := "user"
 			if i%2 == 1 {
 				role = "assistant"
@@ -600,8 +600,9 @@ func TestMemory(t *testing.T) {
 		eq(t, len(saved.get()), 3)
 		contains(t, saved.get()[0], "Owner: mulai")
 		contains(t, saved.get()[1], "m0")
-		notContains(t, saved.get()[1], "m39")
-		contains(t, saved.get()[2], "m39")
+		last := fmt.Sprintf("m%d", chat.CompactAfter-1)
+		notContains(t, saved.get()[1], last)
+		contains(t, saved.get()[2], last)
 		contains(t, saved.get()[2], "Owner: lanjut")
 		eq(t, need(budget.TokensToday(h.DB, h.Clock.Now())), int64(45))
 	})
@@ -625,6 +626,24 @@ func TestMemory(t *testing.T) {
 		contains(t, turn, "m20")
 		contains(t, turn, "lanjut")
 		eq(t, *found(chats.GetSession(h.DB, *c.SessionID)).Summary, "RINGKASAN: ngobrol soal kopi")
+	})
+
+	t.Run("leaves a session between the cold and the warm limit alone while its cache is warm", func(t *testing.T) {
+		h := basic(t, []models.Step{models.Say("halo"), models.Say("oke"), models.Say("RINGKASAN: tidak dipakai")}, extra{})
+		h.sendIdle("mulai")
+		c := firstChat(t, h.DB)
+		run := allRuns(t, h.DB)[0]
+		// After this turn the session holds CompactAfter messages: one more
+		// than that would fold.
+		for i := 0; i < chat.CompactAfter-4; i++ {
+			text := fmt.Sprintf("m%d", i)
+			insert(t, h.DB, "messages", kv{"id", fmt.Sprintf("msg_x%03d", i), "chat_id", c.ID, "session_id", c.SessionID, "role", "user", "content", jsonx.Stringify(objOf("text", text)), "text", text, "status", "handled", "run_id", run.ID, "created_at", h.Clock.Now() + int64(i) + 1})
+		}
+		h.Clock.Add(chat.CacheTTLMs - 60_000)
+		h.sendIdle("lanjut")
+		eq(t, len(h.m.Prompts), 2)
+		contains(t, prompt(h.m, 1), "m0")
+		eq(t, found(chats.GetSession(h.DB, *c.SessionID)).Summary == nil, true)
 	})
 }
 
