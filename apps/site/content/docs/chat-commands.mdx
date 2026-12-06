@@ -67,7 +67,7 @@ A side question gets one answer from the `default` model with no tools. It sees 
 
 ### /compact
 
-Palui compacts a session on its own past about 40 messages. `/compact` does it now, whatever the length, and waits for a running turn to finish first. Unlike `/new`, the session goes on: the `fast` model writes the summary and the last 6 messages stay as they are.
+Palui compacts a session on its own past 30 to 60 messages ([how](/docs/concepts/chats-and-sessions)). `/compact` does it now, whatever the length, and waits for a running turn to finish first. Unlike `/new`, the session goes on: the `fast` model writes the summary and the last 6 messages stay as they are.
 
 ### /id
 

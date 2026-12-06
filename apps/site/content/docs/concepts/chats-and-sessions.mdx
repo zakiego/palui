@@ -23,9 +23,9 @@ A session is the current stretch of a chat that the model sees. Each chat has on
 
 ## What the model sees
 
-The session part of the context is a summary plus the newest messages, between 20 and 40 of them. The tool calls those turns made come with them, each with a short preview of its result, so Palui knows what it really did earlier and doesn't re-check it on every message.
+The session part of the context is a summary plus the newest messages, between 20 and 60 of them. The tool calls those turns made come with them, each with a short preview of its result, so Palui knows what it really did earlier and doesn't re-check it on every message.
 
-Past about 40 messages, compaction runs: the `fast` model role writes a summary, and older messages leave the context. They stay in the database and on the Chats page. Compaction runs after a turn, or before it when nobody has talked to Palui in that chat for over an hour, so the turn that pays for an expired prompt cache also pays for the new summary.
+Compaction folds older messages into a summary written by the `fast` model role, keeping the newest 20. The folded messages leave the context but stay in the database and on the Chats page. While a chat is active, compaction runs after a turn once the session passes 60 messages. When nobody has talked to Palui in that chat for over an hour, it runs before the turn once the session passes 30, so the turn that pays for an expired prompt cache also pays for the new summary.
 
 ## Starting fresh with /new
 
