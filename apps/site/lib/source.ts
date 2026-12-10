@@ -6,6 +6,9 @@ import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 const docs = defineDocs({
   dir: 'content/docs',
   docs: {
+    // fumadocs-mdx 16 loads pages lazily by default. The site is a static
+    // export, so load every page up front and keep page.data.body and toc.
+    async: false,
     schema: pageSchema,
     postprocess: {
       includeProcessedMarkdown: true,
