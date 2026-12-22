@@ -64,9 +64,17 @@ func TestAnthropicResponseFormat(t *testing.T) {
 		}
 	})
 	t.Run("an open object falls back to the tool, auto when forced tool use is refused", func(t *testing.T) {
-		b, _ := anthropicBody(t, "claude-opus-5-5", models.CallOptions{ResponseFormat: rf(`{"type":"object"}`)})
-		if get(b, "tool_choice") != `{"type":"auto","disable_parallel_tool_use":true}` {
-			t.Fatal(get(b, "tool_choice"))
+		for _, model := range []string{"claude-opus-5-5", "claude-opus-5-6"} {
+			b, _ := anthropicBody(t, model, models.CallOptions{ResponseFormat: rf(`{"type":"object"}`)})
+			if get(b, "tool_choice") != `{"type":"auto","disable_parallel_tool_use":true}` {
+				t.Fatal(model, get(b, "tool_choice"))
+			}
+		}
+	})
+	t.Run("Opus 5.6 never gets thinking disabled, which it refuses", func(t *testing.T) {
+		b, _ := anthropicBody(t, "claude-opus-5-6", models.CallOptions{Reasoning: "none"})
+		if _, ok := b.Get("thinking"); ok {
+			t.Fatal(get(b, "thinking"))
 		}
 	})
 	t.Run("a model that refuses forced tool use keeps native output for a closed schema", func(t *testing.T) {
