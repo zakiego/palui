@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/andybalholm/brotli"
@@ -257,6 +258,25 @@ func readBody(res *TransportResponse, maxBytes int64, truncate bool) ([]byte, bo
 	return b, false, nil
 }
 
+// networkMessage names the host when the other side hung up. Go reports that
+// as a bare "EOF", or as a reset that shows this machine's own address.
+func networkMessage(rawURL string, err error) string {
+	cause := ""
+	switch {
+	case errors.Is(err, syscall.ECONNRESET):
+		cause = "connection reset"
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		cause = "EOF"
+	default:
+		return err.Error()
+	}
+	host := "the server"
+	if u, perr := ParseURL(rawURL); perr == nil {
+		host = u.HostOf()
+	}
+	return "The connection to " + host + " was closed before the full answer arrived (" + cause + ")"
+}
+
 var errTimeout = errors.New("safenet: timeout")
 
 // Fetch is safeFetch: it returns non-2xx answers instead of failing.
@@ -310,7 +330,7 @@ func Fetch(parent context.Context, input string, opts Options) (*Response, error
 		if ctx.Err() != nil {
 			return errf(CodeAborted, "Request was aborted")
 		}
-		return &Error{Code: CodeNetwork, Message: err.Error()}
+		return &Error{Code: CodeNetwork, Message: networkMessage(current, err)}
 	}
 
 	for hop := 0; ; hop++ {

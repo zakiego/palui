@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
 	"github.com/zakiego/palui/apps/server/internal/safenet"
@@ -342,6 +343,20 @@ func TestPassesAnyMethodAndBodyThrough(t *testing.T) {
 		got := (*seen)[0]
 		if got.Method != method || got.Body == nil || *got.Body != body {
 			t.Fatalf("%s: %+v", method, got)
+		}
+	}
+}
+
+func TestNamesTheHostWhenTheConnectionIsCut(t *testing.T) {
+	for cause, cut := range map[string]error{
+		"EOF":              io.EOF,
+		"connection reset": &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET},
+	} {
+		tr := func(safenet.TransportRequest) (*safenet.TransportResponse, error) { return nil, cut }
+		_, err := safenet.Fetch(context.Background(), "https://a.test/x", safenet.Options{Transport: tr, Resolver: resolver(map[string][]string{"a.test": {PUBLIC}})})
+		want := "The connection to a.test was closed before the full answer arrived (" + cause + ")"
+		if fetchCode(err) != "network" || err.Error() != want {
+			t.Fatalf("%v, want %s", err, want)
 		}
 	}
 }
