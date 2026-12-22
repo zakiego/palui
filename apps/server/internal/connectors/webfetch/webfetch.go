@@ -34,7 +34,7 @@ var Manifest = connectors.Manifest{
 	Trust:       "external",
 	Setup:       []connectors.SetupStep{},
 	PauseNote:   "While paused, Palui can't open links.",
-	Docs:        &connectors.Docs{Notes: []string{"Only http and https pages on public addresses. Local and private network addresses are refused.", "Search goes through DuckDuckGo's plain HTML results page. No key needed."}},
+	Docs:        &connectors.Docs{Notes: []string{"Only http and https pages on public addresses. Local and private network addresses are refused.", "Search asks DuckDuckGo first and Parallel (search.parallel.ai) when that fails. No key needed."}},
 	ParseConfig: kit.ParseConfig(zod.Object()),
 }
 

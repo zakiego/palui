@@ -147,96 +147,100 @@ func TestSearchWebQueriesDuckDuckGoAndReturnsResults(t *testing.T) {
 	if asked != "https://html.duckduckgo.com/html/?q=produksi+sawit+tanah+laut" {
 		t.Fatal(asked)
 	}
-	if !out.B("ok") || out.S("query") != "produksi sawit tanah laut" || !strings.Contains(out.String(), `"url":"https://example.go.id/id/statistics-table/2/produksi.html"`) || strings.Contains(out.String(), "ads.example.com") {
+	if !out.B("ok") || out.S("provider") != "DuckDuckGo" || out.S("query") != "produksi sawit tanah laut" || !strings.Contains(out.String(), `"url":"https://example.go.id/id/statistics-table/2/produksi.html"`) || strings.Contains(out.String(), "ads.example.com") {
 		t.Fatal(out)
 	}
 }
 
-func TestSearchWebTellsAnEmptySearchFromABlockedOne(t *testing.T) {
-	none := conntest.Of(webfetch.SearchWeb(context.Background(), "zzqx", fake(response(`<html><body><div class="no-results">No results.</div></body></html>`, "text/html", 0, false), nil)))
-	if none.String() != `{"ok":true,"query":"zzqx","results":[]}` {
-		t.Fatal(none)
-	}
-	blocked := conntest.Of(webfetch.SearchWeb(context.Background(), "zzqx", fake(response(`<html><body><form id="challenge-form"></form></body></html>`, "text/html", 0, false), nil)))
-	if blocked.B("ok") || !strings.Contains(blocked.S("error"), "without results") {
-		t.Fatal(blocked)
-	}
-	down := conntest.Of(webfetch.SearchWeb(context.Background(), "zzqx", fake(response("busy", "text/html", 503, false), nil)))
-	if down.String() != `{"ok":false,"query":"zzqx","error":"The search engine answered 503"}` {
-		t.Fatal(down)
-	}
+const parallelPage = `{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{}"}],"isError":false,"structuredContent":{"results":[
+{"url":"https://example.go.id/cpns","title":"CPNS diperpanjang","publish_date":"2026-12-21","excerpts":["Sampai 27 Desember.","Lihat  jadwal."]},
+{"url":"javascript:alert(1)","title":"Bad scheme","excerpts":[]},
+{"url":"https://example.org/untitled","title":null,"excerpts":["LONG"]}]}}}`
+
+type step func() (*safenet.Response, error)
+
+func answers(body, contentType string, status int) step {
+	return func() (*safenet.Response, error) { return response(body, contentType, status, false), nil }
 }
 
-// sequence answers each call with the next step and counts the calls.
-func sequence(calls *int, steps ...func() (*safenet.Response, error)) webfetch.Fetcher {
-	return func(_ context.Context, _ string, opts safenet.Options) (*safenet.Response, error) {
-		if opts.TimeoutMs != webfetch.SearchTimeoutMs {
-			panic("search should use its own short timeout")
+func fails(code, message string) step {
+	return func() (*safenet.Response, error) { return nil, &safenet.Error{Code: code, Message: message} }
+}
+
+// backends answers by provider and records the order they were asked in.
+func backends(t *testing.T, asked *[]string, ddg, parallel step) webfetch.Fetcher {
+	return func(_ context.Context, u string, opts safenet.Options) (*safenet.Response, error) {
+		if u != webfetch.FallbackEndpoint {
+			*asked = append(*asked, "ddg")
+			return ddg()
 		}
-		step := steps[min(*calls, len(steps)-1)]
-		*calls++
-		return step()
+		*asked = append(*asked, "parallel")
+		if opts.Method != "POST" || opts.Body == nil || *opts.Body != `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"web_search","arguments":{"objective":"q \"x\"","search_queries":["q \"x\""]}}}` {
+			t.Fatalf("%+v", opts)
+		}
+		return parallel()
 	}
 }
 
-func timedOut() (*safenet.Response, error) {
-	return nil, &safenet.Error{Code: safenet.CodeTimeout, Message: "Timed out after 7000 ms"}
-}
+const challenge = `<html><body><form id="challenge-form"></form></body></html>`
 
-func TestSearchWebTriesAgainOnceWhenDuckDuckGoHangs(t *testing.T) {
-	ok := func() (*safenet.Response, error) { return response(ddgPage, "text/html", 0, false), nil }
-
-	calls := 0
-	out := conntest.Of(webfetch.SearchWeb(context.Background(), "cara pakai inhaler", sequence(&calls, timedOut, ok)))
-	if !out.B("ok") || calls != 2 {
-		t.Fatal(calls, out)
-	}
-
-	calls = 0
-	dropped := func() (*safenet.Response, error) {
-		return nil, &safenet.Error{Code: safenet.CodeNetwork, Message: "connection reset"}
-	}
-	if out := conntest.Of(webfetch.SearchWeb(context.Background(), "q", sequence(&calls, dropped, ok))); !out.B("ok") || calls != 2 {
-		t.Fatal(calls, out)
-	}
-
-	calls = 0
-	busy := func() (*safenet.Response, error) { return response("busy", "text/html", 503, false), nil }
-	if out := conntest.Of(webfetch.SearchWeb(context.Background(), "q", sequence(&calls, busy, ok))); !out.B("ok") || calls != 2 {
-		t.Fatal(calls, out)
-	}
-
-	// Two hung tries in a row: give up with the timeout, no third try.
-	calls = 0
-	out = conntest.Of(webfetch.SearchWeb(context.Background(), "q", sequence(&calls, timedOut)))
-	if out.String() != `{"ok":false,"query":"q","error":"The page took too long to answer"}` || calls != 2 {
-		t.Fatal(calls, out)
-	}
-}
-
-func TestSearchWebDoesNotRetryAnAnswerOrACancelledTurn(t *testing.T) {
-	for name, step := range map[string]func() (*safenet.Response, error){
-		"4xx": func() (*safenet.Response, error) { return response("no", "text/html", 403, false), nil },
-		"blocked": func() (*safenet.Response, error) {
-			return response(`<form id="challenge-form"></form>`, "text/html", 0, false), nil
-		},
-		"refused": func() (*safenet.Response, error) {
-			return nil, &safenet.Error{Code: safenet.CodeBlockedAddress, Message: "private"}
-		},
+func TestSearchWebFallsBackWhenDuckDuckGoFails(t *testing.T) {
+	long := strings.Replace(parallelPage, "LONG", strings.Repeat("a", 2000), 1)
+	for name, ddg := range map[string]step{
+		"cut connection": fails(safenet.CodeNetwork, "EOF"),
+		"hung":           fails(safenet.CodeTimeout, "Timed out after 4000 ms"),
+		"no DNS":         fails(safenet.CodeDNS, "no such host"),
+		"captcha":        answers(challenge, "text/html", 202),
+		"5xx":            answers("busy", "text/html", 503),
 	} {
-		calls := 0
-		webfetch.SearchWeb(context.Background(), "q", sequence(&calls, step))
-		if calls != 1 {
-			t.Fatal(name, calls)
+		var asked []string
+		out := conntest.Of(webfetch.SearchWeb(context.Background(), `q "x"`, backends(t, &asked, ddg, answers(long, "application/json", 200))))
+		want := `{"ok":true,"query":"q \"x\"","provider":"Parallel","results":[{"title":"CPNS diperpanjang","url":"https://example.go.id/cpns","snippet":"Sampai 27 Desember.\nLihat jadwal."},{"title":"https://example.org/untitled","url":"https://example.org/untitled","snippet":"` + strings.Repeat("a", webfetch.MaxSnippetChars) + `…"}]}`
+		if out.String() != want || strings.Join(asked, ",") != "ddg,parallel" {
+			t.Fatalf("%s: %v %s", name, asked, out)
 		}
 	}
+}
 
+func TestSearchWebKeepsAnEmptyDuckDuckGoAnswer(t *testing.T) {
+	var asked []string
+	out := conntest.Of(webfetch.SearchWeb(context.Background(), "zzqx", backends(t, &asked, answers(`<html><body><div class="no-results">No results.</div></body></html>`, "text/html", 200), nil)))
+	if out.String() != `{"ok":true,"query":"zzqx","provider":"DuckDuckGo","results":[]}` || len(asked) != 1 {
+		t.Fatal(asked, out)
+	}
+}
+
+func TestSearchWebNamesEveryProviderAndCauseWhenAllFail(t *testing.T) {
+	for _, c := range []struct {
+		ddg, parallel step
+		want          string
+	}{
+		{fails(safenet.CodeNetwork, "The connection to html.duckduckgo.com was closed before the full answer arrived (EOF)"), answers("{}", "application/json", 429),
+			"DuckDuckGo: The connection to html.duckduckgo.com was closed before the full answer arrived (EOF). Parallel: HTTP 429, too many searches right now."},
+		{answers(challenge, "text/html", 202), fails(safenet.CodeTimeout, "x"),
+			"DuckDuckGo: HTTP 202, but a page without results (probably a captcha). Parallel: no answer in time."},
+		{answers("busy", "text/html", 503), answers(`{"error":{"code":-32000,"message":"quota used up"}}`, "application/json", 200),
+			"DuckDuckGo: HTTP 503. Parallel: refused: quota used up."},
+		{answers("busy", "text/html", 503), answers(`{"result":{"isError":true,"content":[{"text":"bad input"}]}}`, "application/json", 200),
+			"Parallel: refused: bad input."},
+		{answers("busy", "text/html", 503), answers("<html>", "text/html", 200), "Parallel: HTTP 200, but the answer isn't readable JSON."},
+		{answers("busy", "text/html", 503), answers(`{"result":{}}`, "application/json", 200), "Parallel: HTTP 200, but an answer without results."},
+	} {
+		var asked []string
+		out := conntest.Of(webfetch.SearchWeb(context.Background(), `q "x"`, backends(t, &asked, c.ddg, c.parallel)))
+		if out.B("ok") || !strings.HasPrefix(out.S("error"), "Web search failed") || !strings.Contains(out.S("error"), c.want) {
+			t.Fatalf("%s, want %s", out, c.want)
+		}
+	}
+}
+
+func TestSearchWebDoesNotFallBackOnACancelledTurn(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	calls := 0
-	webfetch.SearchWeb(ctx, "q", sequence(&calls, timedOut))
-	if calls != 1 {
-		t.Fatal("cancelled", calls)
+	var asked []string
+	out := conntest.Of(webfetch.SearchWeb(ctx, "q", backends(t, &asked, fails(safenet.CodeAborted, "Request was aborted"), nil)))
+	if out.B("ok") || len(asked) != 1 {
+		t.Fatal(asked, out)
 	}
 }
 
