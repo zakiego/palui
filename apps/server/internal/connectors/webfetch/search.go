@@ -3,9 +3,10 @@ package webfetch
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -23,29 +24,37 @@ import (
 // by hand through fetch_page (Google answers bots with an empty page).
 const SearchEndpoint = "https://html.duckduckgo.com/html/"
 
-// MaxSearchResults caps what one search hands the model.
-const MaxSearchResults = 8
+// FallbackEndpoint is Parallel's search MCP server, free without a key at a
+// lower rate limit. One stateless tools/call answers plain JSON.
+const FallbackEndpoint = "https://search.parallel.ai/mcp"
 
-// DuckDuckGo answers in about a second. Now and then one request hangs, and
-// the same query sent again answers right away, so a hung try is cut short
-// and tried once more instead of costing the whole turn 15 seconds and the
-// answer.
 const (
-	SearchTimeoutMs = 7_000
-	SearchTries     = 2
+	// MaxSearchResults caps what one search hands the model.
+	MaxSearchResults = 8
+	// MaxSnippetChars caps one snippet: Parallel sends whole passages.
+	MaxSnippetChars = 500
 )
 
-// retrySearch: another try is worth it after a timeout, a dropped
-// connection or a 5xx, not after a refusal, a 4xx or the caller giving up.
-func retrySearch(ctx context.Context, res *safenet.Response, err error) bool {
-	if ctx.Err() != nil {
-		return false
-	}
-	if err != nil {
-		var se *safenet.Error
-		return errors.As(err, &se) && (se.Code == safenet.CodeTimeout || se.Code == safenet.CodeNetwork)
-	}
-	return res != nil && res.Status >= 500
+// DuckDuckGo answers in about a second or not at all, so a hung try is cut
+// short to leave time for the fallback.
+const (
+	SearchTimeoutMs   = 4_000
+	FallbackTimeoutMs = 10_000
+)
+
+// provider is one search backend. Its error is a short cause for the model,
+// without the provider's name.
+type provider struct {
+	name   string
+	search func(ctx context.Context, query string, fetcher Fetcher) ([]SearchResult, error)
+}
+
+// providers are tried in order until one answers. DuckDuckGo alone isn't
+// enough: some networks cut every connection to it, and it answers a busy
+// address with a captcha.
+var providers = []provider{
+	{"DuckDuckGo", searchDuckDuckGo},
+	{"Parallel", searchParallel},
 }
 
 // SearchResult is one organic hit.
@@ -145,45 +154,144 @@ func findClass(n *html.Node, class string) *html.Node {
 	return nil
 }
 
-// SearchWeb runs one search: {ok, query, results: [{title, url, snippet}]}
-// or {ok: false, query, error}.
-func SearchWeb(ctx context.Context, query string, fetcher Fetcher) *jsonx.Object {
-	if fetcher == nil {
-		fetcher = safenet.Fetch
-	}
-	target := SearchEndpoint + "?" + url.Values{"q": {query}}.Encode()
-	opts := safenet.Options{
+func searchDuckDuckGo(ctx context.Context, query string, fetcher Fetcher) ([]SearchResult, error) {
+	res, err := fetcher(ctx, SearchEndpoint+"?"+url.Values{"q": {query}}.Encode(), safenet.Options{
 		TimeoutMs:           SearchTimeoutMs,
 		MaxBytes:            maxBytes,
 		Truncate:            true,
 		AllowedContentTypes: htmlTypes,
 		Headers:             map[string]string{"accept": "text/html", "accept-language": "id,en;q=0.8"},
-	}
-	var res *safenet.Response
-	var err error
-	for try := 0; try < SearchTries; try++ {
-		res, err = fetcher(ctx, target, opts)
-		if !retrySearch(ctx, res, err) {
-			break
-		}
-	}
+	})
 	if err != nil {
-		return kit.O("ok", false, "query", query, "error", friendlyError(err))
+		return nil, err
 	}
 	if !res.OK {
-		return kit.O("ok", false, "query", query, "error", "The search engine answered "+strconv.Itoa(res.Status))
+		return nil, httpError(res.Status)
 	}
 	page := res.Text()
 	found := ParseSearchResults(page)
 	if len(found) == 0 && findClass(mustParse(page), "no-results") == nil {
 		// No results and no "no results" notice: a captcha or a changed page.
-		return kit.O("ok", false, "query", query, "error", "The search engine sent a page without results. Try again later or open a known URL with fetch_page.")
+		return nil, fmt.Errorf("HTTP %d, but a page without results (probably a captcha)", res.Status)
 	}
-	results := make([]any, 0, len(found))
-	for _, r := range found {
-		results = append(results, kit.O("title", r.Title, "url", r.URL, "snippet", r.Snippet))
+	return found, nil
+}
+
+func searchParallel(ctx context.Context, query string, fetcher Fetcher) ([]SearchResult, error) {
+	body := jsonx.Stringify(kit.O("jsonrpc", "2.0", "id", 1, "method", "tools/call", "params",
+		kit.O("name", "web_search", "arguments", kit.O("objective", query, "search_queries", []any{query}))))
+	res, err := fetcher(ctx, FallbackEndpoint, safenet.Options{
+		Method:    "POST",
+		Body:      &body,
+		TimeoutMs: FallbackTimeoutMs,
+		MaxBytes:  maxBytes,
+		Headers:   map[string]string{"content-type": "application/json", "accept": "application/json, text/event-stream", "user-agent": "web-search-client/1.0"},
+	})
+	if err != nil {
+		return nil, err
 	}
-	return kit.O("ok", true, "query", query, "results", results)
+	if !res.OK {
+		return nil, httpError(res.Status)
+	}
+	var answer struct {
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+		Result *struct {
+			IsError bool `json:"isError"`
+			Content []struct {
+				Text string `json:"text"`
+			} `json:"content"`
+			Structured *struct {
+				Results []struct {
+					URL      string   `json:"url"`
+					Title    string   `json:"title"`
+					Excerpts []string `json:"excerpts"`
+				} `json:"results"`
+			} `json:"structuredContent"`
+		} `json:"result"`
+	}
+	if err := res.JSON(&answer); err != nil {
+		return nil, fmt.Errorf("HTTP %d, but the answer isn't readable JSON", res.Status)
+	}
+	if answer.Error != nil {
+		return nil, errors.New("refused: " + shorten(answer.Error.Message))
+	}
+	if r := answer.Result; r != nil && r.IsError {
+		cause := "no reason given"
+		if len(r.Content) > 0 {
+			cause = shorten(r.Content[0].Text)
+		}
+		return nil, errors.New("refused: " + cause)
+	}
+	if answer.Result == nil || answer.Result.Structured == nil {
+		return nil, fmt.Errorf("HTTP %d, but an answer without results", res.Status)
+	}
+	var out []SearchResult
+	for _, r := range answer.Result.Structured.Results {
+		target := resultURL(r.URL)
+		if target == "" {
+			continue
+		}
+		title := Tidy(r.Title)
+		if title == "" {
+			title = target
+		}
+		out = append(out, SearchResult{Title: title, URL: target, Snippet: shorten(strings.Join(r.Excerpts, "\n"))})
+		if len(out) == MaxSearchResults {
+			break
+		}
+	}
+	return out, nil
+}
+
+func httpError(status int) error {
+	if status == http.StatusTooManyRequests {
+		return errors.New("HTTP 429, too many searches right now")
+	}
+	return fmt.Errorf("HTTP %d", status)
+}
+
+func shorten(text string) string {
+	text = Tidy(text)
+	if strx.Len16(text) <= MaxSnippetChars {
+		return text
+	}
+	return strx.Slice16(text, MaxSnippetChars) + "…"
+}
+
+// searchCause is a provider's error in a few words.
+func searchCause(err error) string {
+	var se *safenet.Error
+	if errors.As(err, &se) && se.Code == safenet.CodeTimeout {
+		return "no answer in time"
+	}
+	return strings.TrimSuffix(friendlyError(err), ".")
+}
+
+// SearchWeb runs one search: {ok, query, provider, results: [{title, url,
+// snippet}]} from the first provider that answers, or {ok: false, query,
+// error} naming what went wrong at each one.
+func SearchWeb(ctx context.Context, query string, fetcher Fetcher) *jsonx.Object {
+	if fetcher == nil {
+		fetcher = safenet.Fetch
+	}
+	var causes []string
+	for _, p := range providers {
+		found, err := p.search(ctx, query, fetcher)
+		if err == nil {
+			results := make([]any, 0, len(found))
+			for _, r := range found {
+				results = append(results, kit.O("title", r.Title, "url", r.URL, "snippet", r.Snippet))
+			}
+			return kit.O("ok", true, "query", query, "provider", p.name, "results", results)
+		}
+		causes = append(causes, p.name+": "+searchCause(err))
+		if ctx.Err() != nil {
+			break // The turn is over: nobody is waiting for a fallback.
+		}
+	}
+	return kit.O("ok", false, "query", query, "error", "Web search failed, so nothing was looked up. "+strings.Join(causes, ". ")+". Try again later or open a known URL with fetch_page.")
 }
 
 func mustParse(page string) *html.Node {

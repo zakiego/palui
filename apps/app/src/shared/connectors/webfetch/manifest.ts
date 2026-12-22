@@ -16,7 +16,7 @@ export default defineManifest({
   docs: {
     notes: [
       "Only http and https pages on public addresses. Local and private network addresses are refused.",
-      "Search goes through DuckDuckGo's plain HTML results page. No key needed.",
+      "Search asks DuckDuckGo first and Parallel (search.parallel.ai) when that fails. No key needed.",
     ],
   },
 })
