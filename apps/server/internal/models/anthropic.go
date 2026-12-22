@@ -96,7 +96,7 @@ func capsFor(id string) anthropicCaps {
 		c := currentClaudeWithoutSampling()
 		c.thinkingDisableAboveHigh, c.thinkingCanBeDisabled, c.budgetThinking, c.forcedToolUse, c.betweenToolsThinking = false, false, false, false, true
 		return c
-	case has("claude-opus-5-5"):
+	case has("claude-opus-5-6") || has("claude-opus-5-5"):
 		c := currentClaudeWithoutSampling()
 		c.thinkingDisableAboveHigh, c.thinkingCanBeDisabled, c.budgetThinking, c.forcedToolUse = false, false, false, false
 		return c
