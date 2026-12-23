@@ -16,7 +16,7 @@ export default defineManifest({
   docs: {
     notes: [
       "Only http and https pages on public addresses. Local and private network addresses are refused.",
-      "Search asks DuckDuckGo first and Parallel (search.parallel.ai) when that fails. No key needed.",
+      "Search runs on the fast role's Claude model and counts toward the daily token limit. Without one, or when it fails, it asks DuckDuckGo and then Parallel (search.parallel.ai).",
     ],
   },
 })

@@ -19,6 +19,7 @@ import (
 	"github.com/zakiego/palui/apps/server/internal/connectors"
 	"github.com/zakiego/palui/apps/server/internal/connectors/kit"
 	"github.com/zakiego/palui/apps/server/internal/jsonx"
+	"github.com/zakiego/palui/apps/server/internal/models"
 	"github.com/zakiego/palui/apps/server/internal/safenet"
 	"github.com/zakiego/palui/apps/server/internal/strx"
 	"github.com/zakiego/palui/apps/server/internal/zod"
@@ -34,7 +35,7 @@ var Manifest = connectors.Manifest{
 	Trust:       "external",
 	Setup:       []connectors.SetupStep{},
 	PauseNote:   "While paused, Palui can't open links.",
-	Docs:        &connectors.Docs{Notes: []string{"Only http and https pages on public addresses. Local and private network addresses are refused.", "Search asks DuckDuckGo first and Parallel (search.parallel.ai) when that fails. No key needed."}},
+	Docs:        &connectors.Docs{Notes: []string{"Only http and https pages on public addresses. Local and private network addresses are refused.", "Search runs on the fast role's Claude model and counts toward the daily token limit. Without one, or when it fails, it asks DuckDuckGo and then Parallel (search.parallel.ai)."}},
 	ParseConfig: kit.ParseConfig(zod.Object()),
 }
 
@@ -319,13 +320,19 @@ var Runtime = &connectors.Runtime{
 		return connectors.TestResult{OK: true, Detail: "Ready. Pages are fetched behind the SSRF guard."}, nil
 	},
 	Start: func(c connectors.Context) (*connectors.RunningConnector, error) {
-		t, search := FetchPageTool(nil), SearchWebTool(nil)
+		t := FetchPageTool(nil)
 		return &connectors.RunningConnector{
 			Stop: func(context.Context) error { return nil },
-			Tools: func(context.Context, connectors.TurnInfo) (*connectors.ToolSet, error) {
+			Tools: func(_ context.Context, turn connectors.TurnInfo) (*connectors.ToolSet, error) {
+				var claude ClaudeSearch
+				if c.Services != nil && c.Services.SearchWeb != nil {
+					claude = func(ctx context.Context, query string) (models.WebSearch, error) {
+						return c.Services.SearchWeb(ctx, turn.AgentID, query)
+					}
+				}
 				set := connectors.NewToolSet()
 				set.Set("fetch_page", connectors.PaluiTool{Data: connectors.DataNone, Tool: t, Class: "read", Untrusted: true, GuestSafe: true, Title: "Read a web page"})
-				set.Set("search_web", connectors.PaluiTool{Data: connectors.DataNone, Tool: search, Class: "read", Untrusted: true, GuestSafe: true, Title: "Search the web"})
+				set.Set("search_web", connectors.PaluiTool{Data: connectors.DataNone, Tool: SearchWebTool(claude, nil), Class: "read", Untrusted: true, GuestSafe: true, Title: "Search the web"})
 				return set, nil
 			},
 		}, nil

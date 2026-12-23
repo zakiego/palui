@@ -19,7 +19,7 @@ Two tools, both marked untrusted and both open to guests in a shared chat:
 
 - `fetch_page` fetches a URL and returns the page's readable text, plus up to 8 picture links found on the page (`images`): the page's own preview image (`og:image`, `twitter:image`) first, then its pictures in order, without logos, icons, tracking pixels, SVG and inline data. The agent can pass one to `send_media` to send it into the chat.
 - `fetch_page` also takes `find`: words or phrases separated by `|` (for example `Banjarbaru|Kalimantan Selatan`). It then returns only the lines that contain one of them, each with the line around it, from the whole page rather than the first 12k characters. The agent uses it to check a long page, or many pages of a list, without reading every word.
-- `search_web` searches the web and returns up to 8 results (title, link, snippet). It asks DuckDuckGo first. When DuckDuckGo can't be reached or answers with a captcha, the same query goes to [Parallel](https://parallel.ai)'s free search. No key needed for either. When both fail, the error says what went wrong at each.
+- `search_web` searches the web and returns up to 8 results (title, link, snippet). It runs on the first Claude model in the `fast` role, through Anthropic's web search, and adds a short summary of what the results say. A search costs roughly 10,000 to 20,000 tokens, which count toward the daily token limits. When no Claude model is set up, the limit is reached or the search fails, the same query goes to DuckDuckGo, then to [Parallel](https://parallel.ai)'s free search. Neither needs a key. When all of them fail, the error says what went wrong at each.
 
 ## Safety
 
