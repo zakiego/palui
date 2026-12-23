@@ -472,9 +472,16 @@ type Services struct {
 	// Speech from the first running connector that can Speak (16 kHz mono
 	// PCM). Optional; nil or ErrNoSpeaker when none runs.
 	Speak func(ctx context.Context, text string) ([]float32, error)
+	// One web search by the model provider, counted toward agentID's daily
+	// tokens ("" for none). Optional; nil or ErrNoSearcher when no running
+	// model of the fast role can search.
+	SearchWeb func(ctx context.Context, agentID, query string) (models.WebSearch, error)
 	// Optional.
 	FlowTools FlowToolCaller
 }
+
+// ErrNoSearcher: no running model can search the web.
+var ErrNoSearcher = errors.New("no running model can search the web")
 
 // ErrNoSpeaker: no running connector can turn text into speech.
 var ErrNoSpeaker = errors.New("no running connector can speak")

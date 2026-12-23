@@ -309,6 +309,7 @@ func (a *App) buildRuntime(d *db.DB, key string, startedAt int64) {
 		}
 		return nil, connectors.ErrNoSpeaker
 	}
+	services.SearchWeb = deps.WebSearch(d, sup, o.Clock)
 	services.FlowTools = built.FlowTools
 	worker := outbox.NewWorker(outbox.WorkerOptions{
 		DB:      d,

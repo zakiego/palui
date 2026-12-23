@@ -3,6 +3,7 @@ package webfetch_test
 import (
 	"context"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/zakiego/palui/apps/server/internal/connectors/conntest"
 	"github.com/zakiego/palui/apps/server/internal/connectors/webfetch"
 	"github.com/zakiego/palui/apps/server/internal/jsonx"
+	"github.com/zakiego/palui/apps/server/internal/models"
 	"github.com/zakiego/palui/apps/server/internal/safenet"
 	"github.com/zakiego/palui/apps/server/internal/strx"
 	"github.com/zakiego/palui/apps/server/internal/testutil"
@@ -143,7 +145,7 @@ func TestSearchWebQueriesDuckDuckGoAndReturnsResults(t *testing.T) {
 		asked = u
 		return response(ddgPage, "text/html", 0, false), nil
 	}
-	out := conntest.Of(webfetch.SearchWeb(context.Background(), "produksi sawit tanah laut", fetcher))
+	out := conntest.Of(webfetch.SearchWeb(context.Background(), "produksi sawit tanah laut", nil, fetcher))
 	if asked != "https://html.duckduckgo.com/html/?q=produksi+sawit+tanah+laut" {
 		t.Fatal(asked)
 	}
@@ -194,7 +196,7 @@ func TestSearchWebFallsBackWhenDuckDuckGoFails(t *testing.T) {
 		"5xx":            answers("busy", "text/html", 503),
 	} {
 		var asked []string
-		out := conntest.Of(webfetch.SearchWeb(context.Background(), `q "x"`, backends(t, &asked, ddg, answers(long, "application/json", 200))))
+		out := conntest.Of(webfetch.SearchWeb(context.Background(), `q "x"`, nil, backends(t, &asked, ddg, answers(long, "application/json", 200))))
 		want := `{"ok":true,"query":"q \"x\"","provider":"Parallel","results":[{"title":"CPNS diperpanjang","url":"https://example.go.id/cpns","snippet":"Sampai 27 Desember.\nLihat jadwal."},{"title":"https://example.org/untitled","url":"https://example.org/untitled","snippet":"` + strings.Repeat("a", webfetch.MaxSnippetChars) + `…"}]}`
 		if out.String() != want || strings.Join(asked, ",") != "ddg,parallel" {
 			t.Fatalf("%s: %v %s", name, asked, out)
@@ -204,7 +206,7 @@ func TestSearchWebFallsBackWhenDuckDuckGoFails(t *testing.T) {
 
 func TestSearchWebKeepsAnEmptyDuckDuckGoAnswer(t *testing.T) {
 	var asked []string
-	out := conntest.Of(webfetch.SearchWeb(context.Background(), "zzqx", backends(t, &asked, answers(`<html><body><div class="no-results">No results.</div></body></html>`, "text/html", 200), nil)))
+	out := conntest.Of(webfetch.SearchWeb(context.Background(), "zzqx", nil, backends(t, &asked, answers(`<html><body><div class="no-results">No results.</div></body></html>`, "text/html", 200), nil)))
 	if out.String() != `{"ok":true,"query":"zzqx","provider":"DuckDuckGo","results":[]}` || len(asked) != 1 {
 		t.Fatal(asked, out)
 	}
@@ -227,7 +229,7 @@ func TestSearchWebNamesEveryProviderAndCauseWhenAllFail(t *testing.T) {
 		{answers("busy", "text/html", 503), answers(`{"result":{}}`, "application/json", 200), "Parallel: HTTP 200, but an answer without results."},
 	} {
 		var asked []string
-		out := conntest.Of(webfetch.SearchWeb(context.Background(), `q "x"`, backends(t, &asked, c.ddg, c.parallel)))
+		out := conntest.Of(webfetch.SearchWeb(context.Background(), `q "x"`, nil, backends(t, &asked, c.ddg, c.parallel)))
 		if out.B("ok") || !strings.HasPrefix(out.S("error"), "Web search failed") || !strings.Contains(out.S("error"), c.want) {
 			t.Fatalf("%s, want %s", out, c.want)
 		}
@@ -238,9 +240,70 @@ func TestSearchWebDoesNotFallBackOnACancelledTurn(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	var asked []string
-	out := conntest.Of(webfetch.SearchWeb(ctx, "q", backends(t, &asked, fails(safenet.CodeAborted, "Request was aborted"), nil)))
+	out := conntest.Of(webfetch.SearchWeb(ctx, "q", nil, backends(t, &asked, fails(safenet.CodeAborted, "Request was aborted"), nil)))
 	if out.B("ok") || len(asked) != 1 {
 		t.Fatal(asked, out)
+	}
+	asked = nil
+	out = conntest.Of(webfetch.SearchWeb(ctx, "q", func(ctx context.Context, _ string) (models.WebSearch, error) { return models.WebSearch{}, ctx.Err() }, backends(t, &asked, nil, nil)))
+	if out.B("ok") || len(asked) != 0 {
+		t.Fatal(asked, out)
+	}
+}
+
+func TestSearchWebAsksClaudeFirst(t *testing.T) {
+	var hits []models.WebSearchHit
+	for i := 0; i < 9; i++ {
+		hits = append(hits, models.WebSearchHit{Title: "Page", URL: "https://example.com/" + strconv.Itoa(i)})
+	}
+	hits = append(hits, models.WebSearchHit{Title: "Bad", URL: "javascript:alert(1)"}, models.WebSearchHit{Title: "CPNS", URL: "https://example.go.id/cpns", Age: "December 21, 2026", Snippet: "Sampai 27 Desember."})
+	claude := func(ctx context.Context, query string) (models.WebSearch, error) {
+		if _, ok := ctx.Deadline(); !ok || query != "cpns" {
+			t.Fatal("no deadline or wrong query", query)
+		}
+		return models.WebSearch{Answer: "Diperpanjang sampai 27 Desember.", Results: hits}, nil
+	}
+	out := conntest.Of(webfetch.SearchWeb(context.Background(), "cpns", claude, func(context.Context, string, safenet.Options) (*safenet.Response, error) {
+		t.Fatal("asked a fallback")
+		return nil, nil
+	}))
+	// The cited page comes first and survives the cap.
+	if !strings.HasPrefix(out.String(), `{"ok":true,"query":"cpns","provider":"Claude","answer":"Diperpanjang sampai 27 Desember.","results":[{"title":"CPNS","url":"https://example.go.id/cpns","age":"December 21, 2026","snippet":"Sampai 27 Desember."},{"title":"Page","url":"https://example.com/0","snippet":""}`) || out.Len("results") != webfetch.MaxSearchResults || strings.Contains(out.String(), "javascript") {
+		t.Fatal(out)
+	}
+}
+
+func TestSearchWebFallsBackWhenClaudeFails(t *testing.T) {
+	for cause, err := range map[string]error{
+		"Claude: HTTP 400, unknown tool. DuckDuckGo: ": &models.APICallError{StatusCode: 400, Message: "unknown tool."},
+		"Claude: no answer in time. DuckDuckGo: ":      context.DeadlineExceeded,
+		"looked up. DuckDuckGo: ":                      connectors.ErrNoSearcher,
+	} {
+		claude := func(context.Context, string) (models.WebSearch, error) { return models.WebSearch{}, err }
+		out := conntest.Of(webfetch.SearchWeb(context.Background(), "q", claude, fake(response(ddgPage, "text/html", 200, false), nil)))
+		if !out.B("ok") || out.S("provider") != "DuckDuckGo" || out.Has("answer") {
+			t.Fatal(cause, out)
+		}
+		out = conntest.Of(webfetch.SearchWeb(context.Background(), "q", claude, fake(response("busy", "text/html", 503, false), nil)))
+		if out.B("ok") || !strings.Contains(out.S("error"), cause) {
+			t.Fatalf("%s, want %s", out, cause)
+		}
+	}
+}
+
+func TestSearchWebToolCountsForTheTurnsAgent(t *testing.T) {
+	c := conntest.Ctx(t, nil, "webfetch", nil, nil)
+	agent := ""
+	c.Services = &connectors.Services{SearchWeb: func(_ context.Context, agentID, _ string) (models.WebSearch, error) {
+		agent = agentID
+		return models.WebSearch{Answer: "yes"}, nil
+	}}
+	running, err := webfetch.Runtime.Start(c)
+	testutil.Must(t, err)
+	set, err := running.Tools(context.Background(), connectors.TurnInfo{AgentID: "agt_1"})
+	testutil.Must(t, err)
+	if out := conntest.Call(t, set, "search_web", `{"query":"q"}`); out.S("provider") != "Claude" || agent != "agt_1" {
+		t.Fatal(out, agent)
 	}
 }
 
