@@ -10,8 +10,8 @@
     "deploy:preview": "XDG_CONFIG_HOME=$HOME/.wrangler-accounts/personal wrangler deploy -e preview"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.1"
   }
 }
