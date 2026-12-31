@@ -321,8 +321,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/inter':
-        specifier: 5.3.2
-        version: 5.3.2
+        specifier: 6.0.1
+        version: 6.0.1
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -826,8 +826,8 @@ packages:
   '@fontsource/ibm-plex-sans@5.3.1':
     resolution: {integrity: sha512-hoPG0UApEs3Ih291ylTaf0nRsX8XJOC6xixDJrjyycEUtsNaEG7u4d2YSljBtxfeMtyBJYITGZXq2ssa1J4nQA==}
 
-  '@fontsource/inter@5.3.2':
-    resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+  '@fontsource/inter@6.0.1':
+    resolution: {integrity: sha512-OEfXjNhEHDwkhyLHPWjk3ru0vV65JPP8eL5ga9n28bENQk7YPkkSOzcHwOkuFECruvrKhT1j0a7ezGOVhdIGwg==}
 
   '@fuma-translate/react@1.0.2':
     resolution: {integrity: sha512-uOiOtBx3nRXR8Nu1GzBf1tApgF1FErDBTHxRIAQeyQdyOoZbrNRN6H4kDCWObY4qyGeGbHydG0DHzgeUgFDMIw==}
@@ -5069,7 +5069,7 @@ snapshots:
 
   '@fontsource/ibm-plex-sans@5.3.1': {}
 
-  '@fontsource/inter@5.3.2': {}
+  '@fontsource/inter@6.0.1': {}
 
   '@fuma-translate/react@1.0.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
