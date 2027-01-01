@@ -32,17 +32,19 @@ function plain(node: ReactNode): ReactNode {
   return cloneElement(el, undefined, ...Children.toArray(el.props.children).map(plain))
 }
 
-// Satori reads woff but not woff2, and @fontsource ships both. Inter's static
-// cuts stop at 500 and 600, so 500 stands in for the landing's 510.
-async function font(pkg: string, file: string) {
-  return readFile(join(process.cwd(), "node_modules/@fontsource", pkg, "files", file))
+// Satori reads woff but not woff2, and @fontsource/inter 6 ships only woff2,
+// so the 5.3.2 woff cuts live in lib/og-fonts (OFL, see OFL.txt there).
+// Inter's static cuts stop at 500 and 600, so 500 stands in for the
+// landing's 510.
+async function font(file: string) {
+  return readFile(join(process.cwd(), "lib/og-fonts", file))
 }
 
 export async function ogImage({ title, description, kicker, mascot = false }: { title: string; description: string; kicker: string; mascot?: boolean }) {
   const [regular, medium, semibold] = await Promise.all([
-    font("inter", "inter-latin-400-normal.woff"),
-    font("inter", "inter-latin-500-normal.woff"),
-    font("inter", "inter-latin-600-normal.woff"),
+    font("inter-latin-400-normal.woff"),
+    font("inter-latin-500-normal.woff"),
+    font("inter-latin-600-normal.woff"),
   ])
   const lines = title.split("\n")
   const long = lines.length === 1 && title.length > 32
